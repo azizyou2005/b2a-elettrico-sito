@@ -10,7 +10,7 @@
 <link rel="icon" href="icona.png">
 <link rel="stylesheet" href="fonts.css">
 <style>
-/* Pannello unico B2A: utenti di B2A Elettrico e B2A Smart Farming, più i link di gestione */
+/* Pannello unico B2A: utenti di B2A Smart Electrical e B2A Smart Farming, più i link di gestione */
 :root{--page:#1b2e4c;--surface:#fff;--soft:#f2f4f8;--ink:#132036;--muted:#5b6577;--line:#dce1ea;--navy:#1b2e4c;--green:#72ac48;--gold:#deab50;--page-muted:#c3cee0;
   --ok:#3b7520;--warn:#9a6a10;--bad:#b3372a;--ok-bg:#e8f3de;--bad-bg:#f8e1dc;
   --display:"Archivo",ui-sans-serif,system-ui,sans-serif;--body:"Source Sans 3",ui-sans-serif,system-ui,sans-serif}
@@ -77,7 +77,7 @@ td{padding:7px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;fon
 <body>
 <div class="band"><div class="band-in">
   <img src="icona.png" alt="Logo B2A">
-  <div><b>B2A · Amministrazione</b><small>B2A Elettrico · B2A Smart Farming</small></div>
+  <div><b>B2A · Amministrazione</b><small>B2A Smart Electrical · B2A Smart Farming</small></div>
   <button class="btn ghost small out" id="out" type="button" hidden>Esci</button>
 </div></div>
 
@@ -96,7 +96,7 @@ td{padding:7px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;fon
   <div id="main" hidden>
     <div style="display:grid;gap:16px">
       <div class="tabs" role="tablist" aria-label="App">
-        <button class="tab" role="tab" data-t="el" aria-selected="true" type="button">B2A Elettrico<span id="n-el"></span></button>
+        <button class="tab" role="tab" data-t="el" aria-selected="true" type="button">B2A Smart Electrical<span id="n-el"></span></button>
         <button class="tab" role="tab" data-t="sf" aria-selected="false" type="button">B2A Smart Farming<span id="n-sf"></span></button>
         <button class="tab" role="tab" data-t="link" aria-selected="false" type="button">Link</button>
       </div>
@@ -118,7 +118,7 @@ td{padding:7px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;fon
       </div>
 
       <div id="pane-link" hidden style="display:grid;gap:16px">
-        <section class="card"><h2>B2A Elettrico</h2><div class="links">
+        <section class="card"><h2>B2A Smart Electrical</h2><div class="links">
           <a href="https://play.google.com/console/u/0/developers/9006259001810439715/app-list" target="_blank" rel="noopener"><span><b>Google Play Console</b><small>Elenco app, release, scheda dello Store</small></span></a>
           <a href="https://play.google.com/store/apps/details?id=com.b2a.elettrico" target="_blank" rel="noopener"><span><b>Pagina su Google Play</b><small>Link da dare agli utenti (attivo dopo l'approvazione)</small></span></a>
           <a href="https://azizyou2005.github.io/b2a-elettrico-sito/" target="_blank" rel="noopener"><span><b>Sito dell'app</b><small>Presentazione</small></span></a>
@@ -186,7 +186,7 @@ $("out").onclick=()=>auth.signOut();
 auth.onAuthStateChanged(u=>{const ok=u&&!u.isAnonymous;$("login").hidden=ok;$("main").hidden=!ok;$("out").hidden=!ok;
   offs.forEach(f=>f());offs=[];if(!ok)return;
   for(const k of ["el","sf"])offs.push(db.collection(APPS[k].col).onSnapshot(s=>{err[k]="";data[k]=s.docs.map(d=>APPS[k].map(d.id,d.data()));render()},
-    e=>{console.warn(e);err[k]=k==="el"?"Non riesco a leggere gli utenti di B2A Elettrico: pubblica le nuove regole Firestore (vedi istruzioni).":"Questo account non ha il permesso di leggere gli utenti di Smart Farming.";render()}))});
+    e=>{console.warn(e);err[k]=k==="el"?"Non riesco a leggere gli utenti di B2A Smart Electrical: pubblica le nuove regole Firestore (vedi istruzioni).":"Questo account non ha il permesso di leggere gli utenti di Smart Farming.";render()}))});
 
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
 document.querySelectorAll("#filter .chip").forEach(b=>b.onclick=()=>{filter=b.dataset.f;render()});
