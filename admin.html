@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>B2A · Amministrazione app</title>
+<link rel="icon" href="icona.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* Pannello unico B2A: utenti di B2A Elettrico e B2A Smart Farming, più i link di gestione */
+:root{--page:#1b2e4c;--surface:#fff;--soft:#f2f4f8;--ink:#132036;--muted:#5b6577;--line:#dce1ea;--navy:#1b2e4c;--green:#72ac48;--gold:#deab50;--page-muted:#c3cee0;
+  --ok:#3b7520;--warn:#9a6a10;--bad:#b3372a;--ok-bg:#e8f3de;--bad-bg:#f8e1dc;
+  --display:"Archivo",ui-sans-serif,system-ui,sans-serif;--body:"Source Sans 3",ui-sans-serif,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#101b2e;--soft:#16243b;--ink:#e8edf5;--muted:#93a0b8;--line:#23314b;--ok:#8ccb60;--warn:#e8b860;--bad:#f08a7a;--ok-bg:#1b2f1d;--bad-bg:#3a1d1a;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--body)}
+[hidden]{display:none!important}
+.band{background:#fff;border-bottom:1px solid #dfe3ea;padding-top:env(safe-area-inset-top,0px)}
+.band-in{max-width:960px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
+.band img{width:44px;height:44px;border-radius:11px}
+.band b{display:block;font:800 18px/1.1 var(--display);color:#1b2e4c}.band small{color:#7a8396;font-size:13px}
+.band .out{margin-left:auto}
+.wrap{max-width:960px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 48px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;min-width:0;box-shadow:0 8px 22px rgb(0 0 0/.16)}
+h1{font:800 clamp(22px,5vw,28px)/1.15 var(--display);color:#fff;margin:0}
+h2{font:700 19px/1.2 var(--display);margin:0}
+h3{font:700 15px var(--display);margin:4px 0 0;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.lead{color:var(--page-muted);margin:4px 0 0}
+.note{color:var(--muted);font-size:14px;margin:0}
+.field{display:grid;gap:6px}.field label{font-weight:600;font-size:14px}
+input{width:100%;font:16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);min-height:44px}
+.btn{border:0;border-radius:10px;padding:11px 16px;font:700 15px var(--body);cursor:pointer;background:var(--navy);color:#fff;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.band .btn.ghost{color:#1b2e4c;border-color:#dce1ea}
+.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn.small{padding:7px 11px;font-size:14px;min-height:38px}
+.btn:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.msg{font-size:14px;color:var(--muted)}.msg.err{color:var(--bad)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:1px solid rgb(255 255 255/.3);background:transparent;color:#fff;border-radius:12px;padding:10px 16px;font:700 15px var(--body);cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{background:#fff;color:var(--navy);border-color:#fff;box-shadow:inset 0 -3px 0 var(--green)}
+.tab span{font-weight:600;opacity:.75;margin-left:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.kpi span{font:600 11px var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi b{font:800 28px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.kpi small{color:var(--muted);font-size:13px}
+.kpi.ok b{color:var(--ok)}.kpi.bad b{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid rgb(255 255 255/.25);background:transparent;color:#fff;border-radius:999px;padding:7px 14px;font:600 14px var(--body);cursor:pointer;min-height:38px}
+.chip[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.tools input{flex:1;min-width:200px;background:var(--surface)}
+.list{display:grid;gap:10px}
+.u{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px;min-width:0}
+.u-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.u-top b{font:700 17px var(--display);overflow-wrap:anywhere}
+.u small{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.pill{font:700 12px var(--body);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.p-on{background:var(--ok-bg);color:var(--ok)}.p-off{background:var(--bad-bg);color:var(--bad)}.p-wait{background:#fbf1dc;color:var(--warn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.empty{color:var(--page-muted);text-align:center;padding:20px 0;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.links{display:grid;gap:8px}
+.links a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--soft);min-height:48px}
+.links a b{font-weight:700}.links a small{color:var(--muted);font-size:13px;display:block}
+.links a::after{content:"↗";color:var(--muted);font-weight:700}
+.links a:hover{border-color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="band"><div class="band-in">
+  <img src="icona.png" alt="Logo B2A">
+  <div><b>B2A · Amministrazione</b><small>B2A Elettrico · B2A Smart Farming</small></div>
+  <button class="btn ghost small out" id="out" type="button" hidden>Esci</button>
+</div></div>
+
+<main class="wrap">
+  <div><h1>Pannello delle app B2A</h1><p class="lead">Utenti registrati, accessi e link di gestione delle due app, in un solo posto.</p></div>
+
+  <section class="card" id="login">
+    <h2>Accesso proprietario</h2>
+    <p class="note">Usa l'e-mail e la password del proprietario create in Firebase (le stesse della pagina utenti di B2A Smart Farming).</p>
+    <div class="field"><label for="mail">E-mail</label><input id="mail" type="email" autocomplete="username" inputmode="email"></div>
+    <div class="field"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="go" type="button">Accedi</button>
+    <p class="msg" id="lmsg" aria-live="polite"></p>
+  </section>
+
+  <div id="main" hidden>
+    <div style="display:grid;gap:16px">
+      <div class="tabs" role="tablist" aria-label="App">
+        <button class="tab" role="tab" data-t="el" aria-selected="true" type="button">B2A Elettrico<span id="n-el"></span></button>
+        <button class="tab" role="tab" data-t="sf" aria-selected="false" type="button">B2A Smart Farming<span id="n-sf"></span></button>
+        <button class="tab" role="tab" data-t="link" aria-selected="false" type="button">Link</button>
+      </div>
+
+      <div id="pane-users" style="display:grid;gap:16px">
+        <p class="msg err" id="rmsg" hidden></p>
+        <div class="kpis" id="kpis"></div>
+        <div class="chips" id="filter">
+          <button class="chip" data-f="on" aria-pressed="true" type="button">Con accesso</button>
+          <button class="chip" data-f="off" aria-pressed="false" type="button">Accesso revocato</button>
+          <button class="chip" data-f="all" aria-pressed="false" type="button">Tutti</button>
+        </div>
+        <div class="tools"><input id="q" type="search" placeholder="Cerca nome, città, paese, professione…" aria-label="Cerca"><button class="btn small ghost" id="csv" type="button" style="background:var(--surface)">Esporta CSV</button></div>
+        <div class="list" id="list"></div>
+        <div class="grid2">
+          <section class="card"><h2>Per paese</h2><table id="t-paese"></table></section>
+          <section class="card"><h2 id="h-tipo">Per professione</h2><table id="t-tipo"></table></section>
+        </div>
+      </div>
+
+      <div id="pane-link" hidden style="display:grid;gap:16px">
+        <section class="card"><h2>B2A Elettrico</h2><div class="links">
+          <a href="https://play.google.com/console/u/0/developers/9006259001810439715/app-list" target="_blank" rel="noopener"><span><b>Google Play Console</b><small>Elenco app, release, scheda dello Store</small></span></a>
+          <a href="https://play.google.com/store/apps/details?id=com.b2a.elettrico" target="_blank" rel="noopener"><span><b>Pagina su Google Play</b><small>Link da dare agli utenti (attivo dopo l'approvazione)</small></span></a>
+          <a href="https://azizyou2005.github.io/b2a-elettrico-sito/" target="_blank" rel="noopener"><span><b>Sito dell'app</b><small>Presentazione</small></span></a>
+          <a href="privacy.html" target="_blank" rel="noopener"><span><b>Privacy</b><small>Informativa per Google Play</small></span></a>
+          <a href="elimina-account.html" target="_blank" rel="noopener"><span><b>Eliminazione account</b><small>Pagina richiesta da Google Play</small></span></a>
+          <a href="https://github.com/azizyou2005/b2a-elettrico" target="_blank" rel="noopener"><span><b>Codice (GitHub)</b><small>Deposito privato</small></span></a>
+          <a href="https://github.com/azizyou2005/b2a-elettrico/actions" target="_blank" rel="noopener"><span><b>Build automatiche</b><small>GitHub Actions</small></span></a>
+          <a href="https://github.com/azizyou2005/b2a-elettrico/releases" target="_blank" rel="noopener"><span><b>File AAB</b><small>Releases</small></span></a>
+          <a href="https://github.com/azizyou2005/b2a-elettrico/settings/secrets/actions" target="_blank" rel="noopener"><span><b>Segreti</b><small>Chiave Play e keystore</small></span></a>
+          <a href="https://claude.ai/artifact/VRLUPt6epwz5RaNy7UENjF" target="_blank" rel="noopener"><span><b>Versione web (Claude)</b><small>Anteprima dell'app</small></span></a>
+        </div></section>
+        <section class="card"><h2>B2A Smart Farming</h2><div class="links">
+          <a href="https://play.google.com/store/apps/details?id=com.b2a.smartfarming" target="_blank" rel="noopener"><span><b>Pagina su Google Play</b><small>Link da dare agli utenti</small></span></a>
+          <a href="https://azizyou2005.github.io/b2a-smart-farming/" target="_blank" rel="noopener"><span><b>App web</b><small>Sito dell'app</small></span></a>
+          <a href="https://azizyou2005.github.io/b2a-smart-farming/utilisateurs.html" target="_blank" rel="noopener"><span><b>Pagina utenti completa</b><small>Doppioni, nomi sospetti, fidelizzazione</small></span></a>
+          <a href="https://azizyou2005.github.io/b2a-smart-farming/admin.html" target="_blank" rel="noopener"><span><b>Admin Smart Farming</b><small>Mercato, servizi, Pro, errori</small></span></a>
+          <a href="https://azizyou2005.github.io/b2a-smart-farming/ministere.html" target="_blank" rel="noopener"><span><b>Pagina ministero</b><small>Dati anonimi per il ministero</small></span></a>
+          <a href="https://github.com/azizyou2005/b2a-smart-farming" target="_blank" rel="noopener"><span><b>Codice (GitHub)</b><small>Deposito</small></span></a>
+          <a href="https://github.com/azizyou2005/b2a-smart-farming/actions" target="_blank" rel="noopener"><span><b>Build automatiche</b><small>GitHub Actions</small></span></a>
+        </div></section>
+        <section class="card"><h2>Comuni alle due app</h2><div class="links">
+          <a href="https://play.google.com/console/u/0/developers/9006259001810439715/users-and-permissions" target="_blank" rel="noopener"><span><b>Play Console: utenti e autorizzazioni</b><small>Account di servizio per l'invio automatico</small></span></a>
+          <a href="https://console.firebase.google.com/project/b2a-smart-farming/firestore/data" target="_blank" rel="noopener"><span><b>Firebase: database</b><small>Collezioni inscriptions ed elettrico_utenti</small></span></a>
+          <a href="https://console.firebase.google.com/project/b2a-smart-farming/firestore/rules" target="_blank" rel="noopener"><span><b>Firebase: regole</b><small>Sicurezza del database</small></span></a>
+          <a href="https://console.firebase.google.com/project/b2a-smart-farming/authentication/users" target="_blank" rel="noopener"><span><b>Firebase: account</b><small>Account e-mail degli utenti</small></span></a>
+          <a href="https://console.cloud.google.com/iam-admin/serviceaccounts?project=b2a-smart-farming" target="_blank" rel="noopener"><span><b>Google Cloud: account di servizio</b><small>Chiave per l'API di Google Play</small></span></a>
+        </div></section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmt=n=>n.toLocaleString("it-IT"),pad=n=>String(n).padStart(2,"0");
+const ago=k=>{const d=new Date();d.setDate(d.getDate()-k);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+firebase.initializeApp({apiKey:"AIzaSyD6vKcdBn_SQ-z6SzxCu9A5igDw5hHvwRs",authDomain:"b2a-smart-farming.firebaseapp.com",projectId:"b2a-smart-farming",
+  storageBucket:"b2a-smart-farming.firebasestorage.app",messagingSenderId:"9797420984",appId:"1:9797420984:web:1843c4054c43a899c9714d"});
+const auth=firebase.auth(),db=firebase.firestore(),TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+
+/* le due app salvano gli utenti in modo diverso: qui diventano uguali */
+const APPS={
+  el:{col:"elettrico_utenti",tipo:"Per professione",
+    map:(id,v)=>({id,nome:((v.nome||"")+" "+(v.cognome||"")).trim(),citta:v.citta,paese:v.paese,tipo:v.professione,extra:v.azienda,
+      on:v.stato==="attivo",wait:false,creato:v.creatoIl,visto:v.vistoIl,piatt:v.piattaforma,email:v.email,lingua:v.lingua,versione:v.versione}),
+    off:{stato:"bloccato",decisoIl:TS},on:{stato:"attivo",decisoIl:TS}},
+  sf:{col:"inscriptions",tipo:"Per tipo di allevamento",
+    map:(id,v)=>({id,nome:((v.prenom||"")+" "+(v.nom||"")).trim(),citta:v.ville,paese:v.pays,tipo:v.elevage,extra:v.taille,
+      on:v.statut==="approuve",wait:v.statut==="attente",creato:v.creeLe,visto:v.vuLe,piatt:v.plateforme,email:v.email,lingua:v.langue,versione:v.version}),
+    off:{statut:"bloque",decideLe:TS},on:{statut:"approuve",decideLe:TS}}};
+const data={el:[],sf:[]},err={el:"",sf:""};let tab="el",filter="on",offs=[];
+
+$("go").onclick=async()=>{const m=$("lmsg");m.textContent="";m.className="msg";$("go").disabled=true;
+  try{await auth.signInWithEmailAndPassword($("mail").value.trim(),$("pass").value)}
+  catch(e){m.textContent=e&&e.code==="auth/too-many-requests"?"Troppi tentativi. Riprova fra qualche minuto.":"E-mail o password errati.";m.className="msg err"}
+  finally{$("go").disabled=false}};
+$("pass").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("out").onclick=()=>auth.signOut();
+
+auth.onAuthStateChanged(u=>{const ok=u&&!u.isAnonymous;$("login").hidden=ok;$("main").hidden=!ok;$("out").hidden=!ok;
+  offs.forEach(f=>f());offs=[];if(!ok)return;
+  for(const k of ["el","sf"])offs.push(db.collection(APPS[k].col).onSnapshot(s=>{err[k]="";data[k]=s.docs.map(d=>APPS[k].map(d.id,d.data()));render()},
+    e=>{console.warn(e);err[k]=k==="el"?"Non riesco a leggere gli utenti di B2A Elettrico: pubblica le nuove regole Firestore (vedi istruzioni).":"Questo account non ha il permesso di leggere gli utenti di Smart Farming.";render()}))});
+
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+document.querySelectorAll("#filter .chip").forEach(b=>b.onclick=()=>{filter=b.dataset.f;render()});
+$("q").addEventListener("input",()=>render());
+
+const kpi=(l,v,s,c)=>{const k=el("div","kpi"+(c?" "+c:""));k.append(el("span",null,l),el("b",null,v));if(s)k.append(el("small",null,s));return k};
+const dt=t=>t&&t.toDate?t.toDate():null;
+function render(){
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===tab)));
+  for(const k of ["el","sf"])$("n-"+k).textContent=data[k].length?fmt(data[k].filter(u=>u.on).length):"";
+  $("pane-users").hidden=tab==="link";$("pane-link").hidden=tab!=="link";if(tab==="link")return;
+  const A=APPS[tab],U=data[tab];
+  $("rmsg").hidden=!err[tab];$("rmsg").textContent=err[tab];
+  const on=U.filter(u=>u.on),now=Date.now();
+  const n7=U.filter(u=>dt(u.creato)&&dt(u.creato)>=new Date(now-7*864e5)).length;
+  const a7=on.filter(u=>(u.visto||"")>=ago(7)).length,a30=on.filter(u=>(u.visto||"")>=ago(30)).length;
+  const K=$("kpis");K.innerHTML="";
+  K.append(kpi("Utenti con accesso",fmt(on.length),fmt(U.length)+" registrati in totale","ok"),kpi("Nuovi 7 giorni",fmt(n7),"registrazioni recenti"),
+    kpi("Attivi 7 giorni",fmt(a7),"hanno aperto l'app"),kpi("Attivi 30 giorni",fmt(a30),"hanno aperto l'app"),
+    kpi("Con e-mail",fmt(U.filter(u=>u.email).length),"possono rientrare da un altro telefono"),
+    kpi("Accesso revocato",fmt(U.filter(u=>!u.on&&!u.wait).length),null,U.some(u=>!u.on&&!u.wait)?"bad":""));
+  document.querySelectorAll("#filter .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.f===filter)));
+  const q=$("q").value.trim().toLowerCase();
+  let L=U.filter(u=>filter==="all"||(filter==="on"?u.on:!u.on));
+  if(q)L=L.filter(u=>[u.nome,u.citta,u.paese,u.tipo,u.extra,u.email].join(" ").toLowerCase().includes(q));
+  L.sort((a,b)=>((dt(b.creato)||0)-(dt(a.creato)||0)));
+  const box=$("list");box.innerHTML="";
+  if(!L.length)box.append(el("p","empty",err[tab]?"—":filter==="on"?"Nessun utente registrato per ora.":"Nessuno in questo elenco."));
+  L.forEach(u=>{const c=el("article","u");const top=el("div","u-top");
+    top.append(el("b",null,u.nome||"(senza nome)"),el("span","pill "+(u.on?"p-on":u.wait?"p-wait":"p-off"),u.on?"Accesso attivo":u.wait?"In attesa":"Accesso revocato"));
+    const quando=dt(u.creato)?dt(u.creato).toLocaleDateString("it-IT",{day:"numeric",month:"short",year:"numeric"}):"—";
+    c.append(top,el("small",null,[(u.citta||"?")+", "+(u.paese||"?"),u.tipo,u.extra].filter(Boolean).join(" · ")));
+    if(u.email)c.append(el("small",null,u.email));
+    c.append(el("small",null,"Registrato il "+quando+(u.piatt?" · "+u.piatt:"")+(u.visto?" · ultima apertura "+new Date(u.visto+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"}):"")+(u.versione?" · v"+u.versione:"")));
+    const acts=el("div","acts"),msg=el("span","msg");
+    const set=async(v,b)=>{b.disabled=true;const x={};for(const [k,val] of Object.entries(v))x[k]=typeof val==="function"?val():val;
+      try{await db.doc(A.col+"/"+u.id).update(x)}catch(e){msg.textContent="Non riuscito. Controlla la connessione.";msg.className="msg err";b.disabled=false}};
+    const mk=(t,cls,fn)=>{const b=el("button","btn small "+cls,t);b.type="button";b.onclick=()=>fn(b);acts.append(b)};
+    if(u.on)mk("Revoca l'accesso","bad",b=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Conferma: revoca l'accesso";return}set(A.off,b)});
+    else mk("Riattiva l'accesso","ok",b=>set(A.on,b));
+    mk("Elimina la registrazione","ghost",b=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Conferma: dovrà registrarsi di nuovo";return}
+      b.disabled=true;db.doc(A.col+"/"+u.id).delete().catch(()=>{msg.textContent="Eliminazione non riuscita.";msg.className="msg err";b.disabled=false})});
+    acts.append(msg);c.append(acts);box.append(c)});
+  table($("t-paese"),"Paese",on,u=>u.paese);$("h-tipo").textContent=A.tipo;table($("t-tipo"),A.tipo.replace("Per ",""),on,u=>u.tipo)}
+function table(T,lab,U,f){const P={};U.forEach(u=>{const k=(f(u)||"Non indicato").trim();P[k]=(P[k]||0)+1});T.innerHTML="";
+  const h=el("tr");h.append(el("th",null,lab.charAt(0).toUpperCase()+lab.slice(1)),el("th",null,"Utenti"));T.append(h);
+  const E=Object.entries(P).sort((a,b)=>b[1]-a[1]);E.forEach(([k,v])=>{const r=el("tr");r.append(el("td",null,k),el("td","n",fmt(v)));T.append(r)});
+  if(!E.length){const r=el("tr");const td=el("td",null,"Nessun utente per ora.");td.colSpan=2;r.append(td);T.append(r)}}
+$("csv").onclick=()=>{const U=data[tab];const cols=["nome","citta","paese","tipo","extra","email","on","piatt","lingua","versione","visto"];
+  const head=["Nome","Città","Paese",tab==="el"?"Professione":"Allevamento",tab==="el"?"Azienda":"Taglia","E-mail","Accesso","Dispositivo","Lingua","Versione","Ultima apertura","Registrato il"];
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows=U.map(u=>[...cols.map(c=>c==="on"?(u.on?"attivo":"revocato"):u[c]),dt(u.creato)?dt(u.creato).toISOString().slice(0,10):""].map(q).join(";"));
+  const blob=new Blob(["﻿"+head.map(q).join(";")+"\n"+rows.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(tab==="el"?"utenti-b2a-elettrico":"utenti-b2a-smart-farming")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+})();
+</script>
+</body>
+</html>
