@@ -1,0 +1,15 @@
+{
+ "name": "B2A Smart BMS",
+ "short_name": "B2A BMS",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#1B2E4C",
+ "theme_color": "#1B2E4C",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "1024x1024",
+   "type": "image/png"
+  }
+ ]
+}
