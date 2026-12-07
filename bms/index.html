@@ -608,7 +608,7 @@ function archPic(c,x,y,w,h){const us=symUse('m:'+c);if(us)return symSVGof(us).re
 function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
  const supAll=S.devices.find(d=>LIB[d.model].r==='sup');
  S.panels.forEach(pn=>{const ds=S.devices.filter(d=>d.panel===pn.id);const ip=ds.filter(d=>!/^(BACnet MS\/TP|KNX TP)$/.test(LIB[d.model].net)),ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP'),kx=ds.filter(d=>LIB[d.model].net==='KNX TP');
-  let y=top+44,inner='';const chips=(T,x0,yy,col,mw)=>{let cx=x0;return T.map(t=>{const w=Math.max(22,t.length*7+10);if(cx+w>x0+mw)return'';const o=`<rect x="${cx}" y="${yy}" width="${w}" height="16" rx="3" fill="#fff" stroke="${col}" stroke-width="1.5"/><text x="${cx+w/2}" y="${yy+11.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d2430">${esc(t)}</text>`;cx+=w+4;return o}).join('')};
+  let y=top+44,inner='';const fld=[];const chips=(T,x0,yy,col,mw)=>{let cx=x0;return T.map(t=>{const w=Math.max(22,t.length*7+10);if(cx+w>x0+mw)return'';const o=`<rect x="${cx}" y="${yy}" width="${w}" height="16" rx="3" fill="#fff" stroke="${col}" stroke-width="1.5"/><text x="${cx+w/2}" y="${yy+11.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d2430">${esc(t)}</text>`;cx+=w+4;return o}).join('')};
   const box=(d,dx,w)=>{const m=LIB[d.model],sup=m.r==='sup',cm=commOf(d.model),sb=sbusOf(d.model),ss=busSens(d),h=66+(d.exp.length?16:0)+24,tx=dx+96;
    inner+=`<rect x="${dx}" y="${y}" width="${w}" height="${h}" rx="7" fill="${sup?'#0b57b7':'var(--card)'}" stroke="#0b57b7"/>
    <rect x="${dx+5}" y="${y+5}" width="84" height="56" rx="5" fill="#fff"/>${archPic(d.model,dx+7,y+7,80,52)}
@@ -621,6 +621,8 @@ function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
     d.exp.forEach((c,i)=>{const m2=LIB[c]||{};inner+=`<rect x="${dx+24}" y="${y}" width="${w-24}" height="48" rx="5" fill="var(--card)" stroke="${ec}"/><rect x="${dx+28}" y="${y+4}" width="58" height="40" rx="4" fill="#fff"/>${archPic(c,dx+30,y+6,54,36)}<text x="${dx+94}" y="${y+18}" font-size="11.5" font-weight="700" fill="currentColor">${esc(c)}</text><text x="${dx+94}" y="${y+33}" font-size="10" fill="currentColor" opacity=".8">${esc((d.name+'.'+(i+1)+' · '+ioTxt(m2.io||{})).slice(0,34))}</text>`;mids.push(y+24);y+=52});
     inner+=`<line x1="${dx+12}" y1="${y0}" x2="${dx+12}" y2="${mids.at(-1)}" stroke="${ec}" stroke-width="2"/>`+mids.map(mm=>`<line x1="${dx+12}" y1="${mm}" x2="${dx+24}" y2="${mm}" stroke="${ec}" stroke-width="2"/>`).join('');y+=8}
    integBus(d).forEach(B=>{const ic='#0f766e',rs=!!B.P.rs,T=rs?(B.P.T||[]):['RJ-45'],MAX=12,L=B.list.slice(0,MAX),y0=y-12;
+    /* dispositivi in campo : solo l'uscita qui, il disegno va fuori dal quadro (sotto) */
+    if(B.pos==='campo'){const ry=y+6;inner+=`<line x1="${dx+12}" y1="${y0}" x2="${dx+12}" y2="${ry}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/><text x="${dx+16}" y="${y+2}" font-size="10.5" font-weight="700" fill="${ic}">${esc(B.pr)} · ${B.list.length} disp. in campo ↓ ${rs?'via X2':'via switch'}</text>`;fld.push({B,ry,x0:dx+12});y+=18;return}
     inner+=`<text x="${dx+14}" y="${y+4}" font-size="10.5" font-weight="700" fill="${ic}">${esc(B.pr)} · ${esc(rs?T.join(' '):'RJ-45')} · ${B.list.length} disp. ${posLbl(B)}</text>`;y+=10;const mids=[];
     L.forEach(x=>{inner+=`<rect x="${dx+24}" y="${y}" width="${w-24}" height="50" rx="5" fill="var(--card)" stroke="${ic}" ${B.pos==='quadro'?'':'stroke-dasharray="4 3"'}/><text x="${dx+30}" y="${y+13}" font-size="11" font-weight="700" fill="currentColor">${esc((x.tag+' · '+integAddrLbl(B.pr,x.addr)).slice(0,30))}</text><text x="${dx+30}" y="${y+26}" font-size="10" fill="currentColor" opacity=".8">${esc((x.tipo+' · '+x.g.pts.length+' punti'+(x.eol?' · fine linea 120 Ω':'')).slice(0,40))}</text>${chips(T,dx+30,y+30,ic,w-36)}`;mids.push(y+25);y+=54});
     if(B.list.length>MAX){inner+=`<text x="${dx+30}" y="${y+6}" font-size="10" fill="currentColor" opacity=".8">+ altri ${B.list.length-MAX} dispositivi (elenco completo nell'Excel "Integrazioni")</text>`;y+=12}
@@ -638,9 +640,20 @@ function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
   if(kx.length){const ipk=ip.find(d=>LIB[d.model].kip||/KNX IP/.test(d.model));let y0=y-4;if(!ipk){inner+=`<text x="${x+34}" y="${y+8}" font-size="11" fill="#2e7d32">Linea KNX (senza router IP nel quadro)</text>`;y+=18;y0=y-4}
    const mids=kx.map(d=>box(d,x+50,W-64));inner+=`<line x1="${x+38}" y1="${y0}" x2="${x+38}" y2="${mids.at(-1)}" stroke="#2e9e44" stroke-width="2.5"/>`+mids.map(m=>`<line x1="${x+38}" y1="${m}" x2="${x+50}" y2="${m}" stroke="#2e9e44" stroke-width="2.5"/>`).join('');
    const k=knxCalc(pn);inner+=`<text x="${x+34}" y="${y+6}" font-size="11" fill="#2e7d32">KNX TP · ${kx.length} disp. · ${k.load}/${k.psu} mA</text>`;y+=18}
-  const ph=Math.max(y-top,90);hmax=Math.max(hmax,ph);
+  const ph=Math.max(y-top,90);let fh=0,fsvg='';
+  /* campo : fuori dal quadro, sotto la cornice, collegato attraverso la morsettiera X2 (o lo switch) */
+  if(fld.length){const ic='#0f766e',yb=top+ph,f0=yb+20;let yF=f0+34;const rxs=fld.map((F,k)=>x+W-5-k*5),anyRs=fld.some(F=>F.B.P.rs),anyIp=fld.some(F=>!F.B.P.rs);
+   fld.forEach((F,k)=>{const B=F.B,rs=!!B.P.rs,T=rs?(B.P.T||[]):['RJ-45'],MAX=12,L=B.list.slice(0,MAX),rx=rxs[k];
+    fsvg+=`<line x1="${F.x0}" y1="${F.ry}" x2="${rx}" y2="${F.ry}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/><line x1="${rx}" y1="${F.ry}" x2="${rx}" y2="${yF+6}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/>
+     <text x="${x+16}" y="${yF+2}" font-size="10.5" font-weight="700" fill="${ic}">${esc(B.pr)} · ${esc(rs?T.join(' '):'RJ-45')} · ${B.list.length} disp. in campo</text>
+     <line x1="${rx}" y1="${yF+6}" x2="${x+12}" y2="${yF+6}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/>`;const yh=yF+6;yF+=12;const mids=[];
+    L.forEach(t=>{fsvg+=`<rect x="${x+24}" y="${yF}" width="${W-34-fld.length*5-6}" height="50" rx="5" fill="var(--card)" stroke="${ic}" stroke-dasharray="4 3"/><text x="${x+30}" y="${yF+13}" font-size="11" font-weight="700" fill="currentColor">${esc((t.tag+' · '+integAddrLbl(B.pr,t.addr)).slice(0,30))}</text><text x="${x+30}" y="${yF+26}" font-size="10" fill="currentColor" opacity=".8">${esc((t.tipo+' · '+t.g.pts.length+' punti'+(t.eol?' · fine linea':'')).slice(0,40))}</text>${chips(T,x+30,yF+30,ic,W-60)}`;mids.push(yF+25);yF+=54});
+    if(B.list.length>MAX){fsvg+=`<text x="${x+30}" y="${yF+6}" font-size="10" fill="currentColor" opacity=".8">+ altri ${B.list.length-MAX} dispositivi (Excel "Integrazioni")</text>`;yF+=12}
+    fsvg+=`<line x1="${x+12}" y1="${yh}" x2="${x+12}" y2="${mids.at(-1)}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/>`+mids.map(mm=>`<line x1="${x+12}" y1="${mm}" x2="${x+24}" y2="${mm}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/>`).join('')+`<text x="${x+14}" y="${yF+6}" font-size="9.5" fill="currentColor" opacity=".75">${esc(cabLbl(B).slice(0,56))}</text>`;yF+=24});
+   fh=yF-yb;const bx0=Math.min(...rxs)-16,bx1=Math.max(...rxs)+3;fsvg=`<rect x="${x}" y="${f0}" width="${W}" height="${yF-f0}" rx="10" fill="none" stroke="#0f766e" stroke-opacity=".6" stroke-dasharray="2 4"/><text x="${x+12}" y="${f0+18}" font-size="12" font-weight="700" fill="#0f766e">IN CAMPO · fuori quadro ${esc(pn.name)}</text>`+fsvg+`<rect x="${bx0}" y="${yb-8}" width="${bx1-bx0}" height="16" rx="3" fill="#fff" stroke="${ic}" stroke-width="1.5"/><text x="${bx0+3}" y="${yb+4}" font-size="9" font-weight="700" fill="${ic}">${anyRs&&anyIp?'X2/SW':anyRs?'X2':'SW'}</text>`}
+  hmax=Math.max(hmax,ph+fh);
   body+=`<rect x="${x}" y="${top}" width="${W}" height="${ph}" rx="10" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 4"/>
-  <text x="${x+34}" y="${top+26}" font-size="14" font-weight="700" fill="currentColor">${esc(pn.name)}</text>`+inner;x+=W+G});
+  <text x="${x+34}" y="${top+26}" font-size="14" font-weight="700" fill="currentColor">${esc(pn.name)}</text>`+inner+fsvg;x+=W+G});
  const w=Math.max(x,560),h=top+hmax+50;
  return`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Inter,Arial,sans-serif" style="color:var(--ink)">
  <line x1="${G}" y1="34" x2="${w-G}" y2="34" stroke="#0b57b7" stroke-width="4"/><text x="${G}" y="24" font-size="13" font-weight="700" fill="#0b57b7">BACnet/IP · LAN di supervisione</text>
@@ -1192,17 +1205,30 @@ function netInfo(d){const m0=LIB[d.model];if(m0&&m0.net==='KNX TP')return{isMS:f
  const isMS=m.net==='BACnet MS/TP',pos=isMS?ms.indexOf(d)+1:0,last=isMS&&pos===ms.length;const oct=isMS?(+d.addr||0):(+String(d.addr).split('.').pop()||0);
  return{isMS,pos,n:ms.length,eol:isMS?(pos===1||last?'ON':'OFF'):'-',inst:m.r==='knx'||m.net==='Ethernet / LTE'||m.net==='Ethernet'?'-':d.inst||String((pi+1)*10000+oct),trunk:isMS?'FC-'+((S.panels[pi]||{}).name||''):'LAN',
   baud:isMS?(S.baud||38400):'',cable:isMS?'3x0,22 mm² (AWG 22) twistato schermato, max 1200 m':'Cat.6 S/FTP, max 100 m',term:m.r==='gw'&&m.ports?m.ports:isMS?'+ / − / COM(REF)':'RJ45 ETH'}}
-function drawArch(pans,gi,gn,k,nk){const b=B();frame(b,'Architettura di rete',nk>1?'parte '+k+'/'+nk:'Dettagli di collegamento','tutti',gi,gn);
+function archTable(b,pans,ty){b.T(20,ty,'TABELLA DI COLLEGAMENTO',2.8,'l',true);
+ const H=[['Quadro',20],['Dispositivo',52],['Modello',90],['Rete',122],['Indirizzo',150],['Istanza',176],['Trunk / pos.',196],['EOL',226],['Baud',240],['Morsetti',258],['Cavo',292]];
+ H.forEach(([t,x])=>b.T(x,ty+6,t,1.9,'l',true));b.L(20,ty+7.5,400,ty+7.5,.15,'CORNICE');
+ const devs=S.devices.filter(d=>pans.some(p=>p.id===d.panel)),rows=Math.floor((260-ty-10)/4.3);
+ devs.slice(0,rows).forEach((d,i)=>{const ni=netInfo(d),y=ty+11.5+i*4.3,pn=(S.panels.find(p=>p.id===d.panel)||{}).name||'';
+  [[pn,20,16],[d.name,52,20],[d.model,90,16],[LIB[d.model].net,122,15],[d.addr,150,14],[ni.inst,176,10],[ni.isMS?ni.trunk+' / '+ni.pos+' di '+ni.n:ni.isKNX?'Linea KNX':'LAN',196,16],[ni.eol,226,5],[ni.baud?String(ni.baud):'-',240,8],[ni.term,258,18],[ni.cable,292,60]].forEach(([t,x,mx])=>b.T(x,y,String(t).slice(0,mx),1.8,'l',t==='ON'))});
+ const irows=[];devs.forEach(d=>{const pn=(S.panels.find(p=>p.id===d.panel)||{}).name||'';integBus(d).forEach(B=>B.list.forEach((x,i)=>irows.push([pn,x.tag,x.tipo,B.pr,integAddrLbl(B.pr,x.addr),'-',(B.pos==='quadro'?'quadro ':'campo ')+(B.P.rs?(i+1)+'/'+B.list.length:'switch'),x.eol?'ON':'-',x.par||'-',B.P.rs?(B.P.T||[]).join(' '):'RJ-45',cabLbl(B)])))});
+ const free=Math.max(0,rows-devs.length);irows.slice(0,free).forEach((r,i)=>{const y=ty+11.5+(devs.length+i)*4.3;[[20,16],[52,20],[90,16],[122,15],[150,14],[176,10],[196,16],[226,5],[240,8],[258,18],[292,60]].forEach(([x,mx],j)=>b.T(x,y,String(r[j]).slice(0,mx),1.8,'l',r[j]==='ON'))});
+ if(devs.length>rows||irows.length>free)b.T(20,258,'Elenco completo nei fogli Excel "Rete" e "Integrazioni" (Liste I/O).',1.8);
+}
+function archNeedsTab(pans){const devs=S.devices.filter(d=>pans.some(p=>p.id===d.panel));const n=devs.length+devs.reduce((a,d)=>a+integBus(d).reduce((c,B)=>c+B.list.length,0),0);return n>10||devs.some(d=>integBus(d).some(B=>B.pos==='campo'))}
+function drawArchTab(pans,gi,gn){const b=B();frame(b,'Tabella di collegamento','rete e integrazioni','tutti',gi,gn);archTable(b,pans,22);return b.it}
+function drawArch(pans,gi,gn,k,nk,tabSep){const b=B();frame(b,'Architettura di rete',nk>1?'parte '+k+'/'+nk:'Dettagli di collegamento','tutti',gi,gn);
  b.T(20,22,'ARCHITETTURA DI RETE E COLLEGAMENTO IN CAMPO',3.2,'l',true);b.L(20,32,400,32,.8,'MORSETTI');
  b.T(20,29.5,'BACnet/IP · LAN di supervisione · subnet '+(S.mask||'255.255.255.0')+(S.gw?' · gateway '+S.gw:''),2.1,'l',true);
  const n=pans.length,gap=8,pw=Math.min(120,(380-(n-1)*gap)/n),supAll=S.devices.find(d=>LIB[d.model].r==='sup');let ymax=0;
  pans.forEach((pn,i)=>{const x=20+i*(pw+gap),ds=S.devices.filter(d=>d.panel===pn.id),ip=ds.filter(d=>!/^(BACnet MS\/TP|KNX TP)$/.test(LIB[d.model].net)),ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP'),kx=ds.filter(d=>LIB[d.model].net==='KNX TP');
-  let y=50;b.T(x+9,46,pn.name,2.6,'l',true);
+  let y=50;const fldP=[];b.T(x+9,46,pn.name,2.6,'l',true);
   const box=(d,dx)=>{const m=LIB[d.model],ni=netInfo(d),h=16+(d.exp.length?3.6:0),wd=x+pw-3-dx,ch=c=>Math.floor(wd/c);b.R(dx,y,wd,h,m.r==='sup'?.7:.4,'MORSETTI');
    b.T(dx+2,y+4.2,(ni.isMS?ni.pos+') ':'')+d.name.slice(0,22),2.1,'l',true);b.T(dx+2,y+8,(d.model+' · '+(ni.isMS?'MAC '+d.addr:d.addr)).slice(0,ch(1.1)),1.7);
    b.T(dx+2,y+11.6,ni.isKNX?('Bus KNX · '+(m.kpsu?'alimentatore '+m.kpsu+' mA':'ind. fisico '+d.addr)).slice(0,ch(1.05)):('Ist. '+ni.inst+(ni.isMS?' · '+(ni.baud/1000).toString().replace('.',',')+' kbps · EOL '+ni.eol:' · porta switch ____')).slice(0,ch(1.05)),1.6,'l',ni.eol==='ON');
    b.T(dx+2,y+15,(m.r==='gw'?(m.proto||'')+' · '+(m.ports||''):'Morsetti '+ni.term).slice(0,ch(1.05)),1.5);if(d.exp.length)b.T(dx+2,y+18.5,(d.exp.length+' espansioni su '+expBus(d.exp[0])).slice(0,ch(1.05)),1.5);const mid=y+5;y+=h+3.5;
    if(d.exp.length){const y0=y-3.5,ms2=[];d.exp.forEach((c,i)=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(c+' · '+d.name+'.'+(i+1)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,ioTxt((LIB[c]||{}).io||{}).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});b.L(dx+4,y0,dx+4,ms2.at(-1),.3,'CAVI');ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.3,'CAVI'));y+=1.5}integBus(d).forEach(B=>{const rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),y0=y-3.5,ms2=[];
+    if(B.pos==='campo'){b.L(dx+4,y0,dx+4,y+1.6,.3,'CAVI');b.T(dx+6,y+1,(B.pr+' · '+B.list.length+' disp. in campo, via '+(rs?'X2':'switch')+' (sotto)').slice(0,ch(1.05)),1.5,'l',true);fldP.push({B,ry:y+1.6,x0:dx+4});y+=4.5;return}
     b.T(dx+6,y+1,(B.pr+' · '+(rs?T:'RJ-45')+' · '+B.list.length+' disp. '+posLbl(B)).slice(0,ch(1.05)),1.55,'l',true);y+=3;
     L.forEach(x=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(x.tag+' · '+integAddrLbl(B.pr,x.addr)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,(x.tipo+' · '+T+(x.eol?' · EOL 120 Ω':'')).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});
     if(B.list.length>MAX){b.T(dx+9,y+1.5,('+ altri '+(B.list.length-MAX)+' (Excel "Integrazioni")').slice(0,ch(1)),1.4);y+=3.5}
@@ -1213,17 +1239,21 @@ function drawArch(pans,gi,gn,k,nk){const b=B();frame(b,'Architettura di rete',nk
    b.T(x+12,y+1.5,'Trunk '+netInfo(ms[0]).trunk+' · daisy-chain 1 -> '+ms.length+' · schermo a terra in un solo punto',1.5);y+=5}
   if(kx.length){let y0=y-2;if(!ip.some(d=>LIB[d.model].kip||/KNX IP/.test(d.model))){b.T(x+16,y+2,'Linea KNX',1.7,'l',true);y+=5;y0=y-2}const mids=kx.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.5);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.5));
    const k=knxCalc(pn);b.T(x+12,y+1.5,'Linea KNX TP · '+kx.length+' disp. · carico '+k.load+' mA / alimentatori '+k.psu+' mA',1.5);y+=5}
-  b.R(x,40,pw,Math.max(y-38,24),.25,'CORNICE');ymax=Math.max(ymax,y)});
- /* tabella collegamenti */
- const ty=Math.max(ymax+10,150);b.T(20,ty,'TABELLA DI COLLEGAMENTO',2.8,'l',true);
- const H=[['Quadro',20],['Dispositivo',52],['Modello',90],['Rete',122],['Indirizzo',150],['Istanza',176],['Trunk / pos.',196],['EOL',226],['Baud',240],['Morsetti',258],['Cavo',292]];
- H.forEach(([t,x])=>b.T(x,ty+6,t,1.9,'l',true));b.L(20,ty+7.5,400,ty+7.5,.15,'CORNICE');
- const devs=S.devices.filter(d=>pans.some(p=>p.id===d.panel)),rows=Math.floor((260-ty-10)/4.3);
- devs.slice(0,rows).forEach((d,i)=>{const ni=netInfo(d),y=ty+11.5+i*4.3,pn=(S.panels.find(p=>p.id===d.panel)||{}).name||'';
-  [[pn,20,16],[d.name,52,20],[d.model,90,16],[LIB[d.model].net,122,15],[d.addr,150,14],[ni.inst,176,10],[ni.isMS?ni.trunk+' / '+ni.pos+' di '+ni.n:ni.isKNX?'Linea KNX':'LAN',196,16],[ni.eol,226,5],[ni.baud?String(ni.baud):'-',240,8],[ni.term,258,18],[ni.cable,292,60]].forEach(([t,x,mx])=>b.T(x,y,String(t).slice(0,mx),1.8,'l',t==='ON'))});
- const irows=[];devs.forEach(d=>{const pn=(S.panels.find(p=>p.id===d.panel)||{}).name||'';integBus(d).forEach(B=>B.list.forEach((x,i)=>irows.push([pn,x.tag,x.tipo,B.pr,integAddrLbl(B.pr,x.addr),'-',(B.pos==='quadro'?'quadro ':'campo ')+(B.P.rs?(i+1)+'/'+B.list.length:'switch'),x.eol?'ON':'-',x.par||'-',B.P.rs?(B.P.T||[]).join(' '):'RJ-45',cabLbl(B)])))});
- const free=Math.max(0,rows-devs.length);irows.slice(0,free).forEach((r,i)=>{const y=ty+11.5+(devs.length+i)*4.3;[[20,16],[52,20],[90,16],[122,15],[150,14],[176,10],[196,16],[226,5],[240,8],[258,18],[292,60]].forEach(([x,mx],j)=>b.T(x,y,String(r[j]).slice(0,mx),1.8,'l',r[j]==='ON'))});
- if(devs.length>rows||irows.length>free)b.T(20,258,'Elenco completo nei fogli Excel "Rete" e "Integrazioni" (Liste I/O).',1.8);
+  const yb=40+Math.max(y-38,24);b.R(x,40,pw,yb-40,.25,'CORNICE');
+  /* integrazioni in campo : disegnate fuori dal quadro, sotto la cornice, attraverso X2 / switch */
+  if(fldP.length){const f0=yb+6,rxs=fldP.map((F,k)=>x+pw+1.5+k*1.5),bw=pw-14;let yF=f0+7;
+   b.T(x+3,f0+3.6,('IN CAMPO · fuori quadro '+pn.name).slice(0,Math.floor(pw/1.3)),1.9,'l',true);
+   fldP.forEach((F,k)=>{const B=F.B,rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),rx=rxs[k],ms2=[];
+    b.L(F.x0,F.ry,rx,F.ry,.3,'CAVI');b.L(rx,F.ry,rx,yF+1.2,.3,'CAVI');b.L(rx,yF+1.2,x+4,yF+1.2,.3,'CAVI');
+    b.T(x+6,yF,(B.pr+' · '+T+' · '+B.list.length+' disp.').slice(0,Math.floor(bw/1.05)),1.55,'l',true);const yh=yF+1.2;yF+=3;
+    L.forEach(t=>{b.R(x+7,yF,bw,7.5,.3,'MORSETTI');b.T(x+9,yF+3.2,(t.tag+' · '+integAddrLbl(B.pr,t.addr)).slice(0,Math.floor(bw/1.2)),1.7,'l',true);b.T(x+9,yF+6.3,(t.tipo+' · '+T+(t.eol?' · EOL':'')).slice(0,Math.floor(bw/1)),1.4);ms2.push(yF+3.7);yF+=9});
+    if(B.list.length>MAX){b.T(x+9,yF+1.5,'+ altri '+(B.list.length-MAX)+' (Excel "Integrazioni")',1.4);yF+=3.5}
+    b.L(x+4,yh,x+4,ms2.at(-1),.3,'CAVI');ms2.forEach(mm=>b.L(x+4,mm,x+7,mm,.3,'CAVI'));b.T(x+7,yF+1.2,cabLbl(B).slice(0,Math.floor(bw/1.25)),1.3);yF+=5});
+   const any=fldP.some(F=>F.B.P.rs),ys=fldP.map(F=>F.ry);b.R(x+pw-2.2,Math.min(...ys)-1.6,4.4,Math.max(...ys)-Math.min(...ys)+3.2,.3,'MORSETTI');b.T(x+pw,Math.min(...ys)-2.4,any?'X2':'SW',1.3,'c',true);
+   b.R(x,f0,pw,yF-f0,.2,'CAVI');y=yF+2}
+  ymax=Math.max(ymax,y)});
+ if(tabSep){b.T(20,Math.max(ymax+8,150),'TABELLA DI COLLEGAMENTO: nel foglio successivo.',2.4,'l',true);return b.it}
+ const ty=Math.max(ymax+10,150);archTable(b,pans,ty);
  return b.it}
 
 function drawIndex(pages,gn){const b=B();frame(b,'Indice','Elenco fogli','-',1,gn);
@@ -1232,7 +1262,7 @@ function drawIndex(pages,gn){const b=B();frame(b,'Indice','Elenco fogli','-',1,g
  pages.forEach((p,i)=>{const col=Math.floor((i+1)/30),row=(i+1)%30,x=30+col*190,y=96+row*5.6;if(col<2){b.T(x,y,String(i+2),2.4);b.T(x+25,y,p.t.slice(0,60),2.4)}});return b.it}
 function allSheets(ids){const sel=new Set(ids),all=ids.length===S.devices.length,pages=[];const pans=S.panels.filter(p=>S.devices.some(d=>d.panel===p.id&&sel.has(d.id)));
  pages.push({t:'Legenda simboli e sigle',make:(gi,gn)=>drawLegend(gi,gn)});
- if(all){const P=S.panels.filter(p=>S.devices.some(d=>d.panel===p.id)),ch=[];for(let i=0;i<P.length;i+=5)ch.push(P.slice(i,i+5));ch.forEach((c,k)=>pages.push({t:'Architettura di rete'+(ch.length>1?' '+(k+1):''),make:(gi,gn)=>drawArch(c,gi,gn,k+1,ch.length)}));P.forEach(pn=>pages.push({t:'Collegamenti bus '+pn.name,make:(gi,gn)=>drawBusDet(pn,gi,gn)}))}
+ if(all){const P=S.panels.filter(p=>S.devices.some(d=>d.panel===p.id)),ch=[];for(let i=0;i<P.length;i+=5)ch.push(P.slice(i,i+5));ch.forEach((c,k)=>{const sep=archNeedsTab(c);pages.push({t:'Architettura di rete'+(ch.length>1?' '+(k+1):''),make:(gi,gn)=>drawArch(c,gi,gn,k+1,ch.length,sep)});if(sep)pages.push({t:'Tabella di collegamento'+(ch.length>1?' '+(k+1):''),make:(gi,gn)=>drawArchTab(c,gi,gn)})});P.forEach(pn=>pages.push({t:'Collegamenti bus '+pn.name,make:(gi,gn)=>drawBusDet(pn,gi,gn)}))}
  const WR={};pans.forEach(pn=>{WR[pn.id]=panelWiring(pn)});
  pans.forEach(pn=>{pages.push({t:'Alimentazione '+pn.name,make:(gi,gn)=>drawPower(pn,gi,gn)},{t:'Interno quadro '+pn.name,make:(gi,gn)=>drawFront(pn,gi,gn)},{t:'Fronte porta '+pn.name,make:(gi,gn)=>drawDoor(pn,gi,gn)});if(doorOf(pn).length)pages.push({t:'Comandi e segnalazioni '+pn.name,make:(gi,gn)=>drawCmd(pn,gi,gn,WR[pn.id].map)});const SO={X0:0,PE:1,X1:2,X2:3},rows=WR[pn.id].rows.slice().sort((a,c)=>SO[a.st]-SO[c.st]||a.n-c.n),per=48,np=Math.max(1,Math.ceil(rows.length/per));
   for(let k=0;k<np;k++)pages.push({t:'Morsettiere '+pn.name+(np>1?' ('+(k+1)+'/'+np+')':''),make:(gi,gn)=>drawTB(pn,rows.slice(k*per,k*per+per),gi,gn,k+1,np)})});
