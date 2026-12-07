@@ -2,3 +2,5 @@ three.js r128 - MIT License - https://threejs.org
 jsPDF 2.5.1 - MIT License - https://github.com/parallax/jsPDF
 jspdf-autotable 3.8.2 - MIT License - https://github.com/simonbengtsson/jsPDF-AutoTable
 Caratteri Archivo, Source Sans 3, IBM Plex Mono - SIL Open Font License 1.1 (fonts/LICENSE-OFL.txt)
+
+pdf.js 3.11.174 (Mozilla) - Apache License 2.0 - https://github.com/mozilla/pdf.js
