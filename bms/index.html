@@ -957,13 +957,13 @@ function belNote(p,s){const b=p.bel&&BEL[p.bel];if(!b)return'';
  if(b.c==='mod'||b.c==='ma')return s.x==='FB'?'Belimo '+p.bel+': 5 = U feedback':'Belimo '+p.bel+': 1 ⊥ · 2 ~ 24 V · 3 Y · 5 U';
  return s.x==='CHIUDE'?'Belimo '+p.bel+': 3 = chiude':s.x==='APRE'?'Belimo '+p.bel+': 1 ⊥ · 2 ~ apre':'Belimo '+p.bel+': 1 ⊥ · 2-3 ~ On/Off'}
 const PER=16,COLW=23.75,X0=22;
-const clean=t=>String(t).replace(/[−–—]/g,'-').replace(/⊥/g,'0V').replace(/Ω/g,'ohm').replace(/…/g,'...').replace(/₂/g,'2').replace(/[^\x20-\xff]/g,'?');
+const clean=t=>String(t).replace(/[−–—]/g,'-').replace(/⊥/g,'0V').replace(/Ω/g,'ohm').replace(/…/g,'...').replace(/₂/g,'2').replace(/↔/g,'<->').replace(/[→⇒]/g,'->').replace(/←/g,'<-').replace(/[↓]/g,'v').replace(/[↑]/g,'^').replace(/[⚠]/g,'!').replace(/[^\x20-\xff]/g,'?');
 function B(){const it=[];const o={it,
  L:(a,b,c,e,w=.25,y='CAVI',col)=>it.push({k:'l',a:[a,b,c,e],w,y,col}),
  D:(a,b,c,e,w=.2,y='SIMBOLI')=>{const L=Math.hypot(c-a,e-b),n=Math.max(1,Math.floor(L/1.6));for(let i=0;i<n;i+=2){const t0=i/n,t1=Math.min(1,(i+1)/n);it.push({k:'l',a:[a+(c-a)*t0,b+(e-b)*t0,a+(c-a)*t1,b+(e-b)*t1],w,y})}},
- R:(x,y,w,h,lw=.35,ly='SIMBOLI',col)=>it.push({k:'r',a:[x,y,w,h],w:lw,y:ly,col}),
+ R:(x,y,w,h,lw=.35,ly='SIMBOLI',col,fill,rx)=>it.push({k:'r',a:[x,y,w,h],w:lw,y:ly,col,fill,rx}),
  C:(x,y,r,ly='SIMBOLI')=>it.push({k:'c',a:[x,y,r],w:.3,y:ly}),
- T:(x,y,t,h=2.5,al='l',b=false,rot=0,ly='TESTI')=>it.push({k:'t',a:[x,y],t:clean(t),h:Math.max(h,1.5),al,b,rot,y:ly}),
+ T:(x,y,t,h=2.5,al='l',b=false,rot=0,ly='TESTI',tc)=>it.push({k:'t',a:[x,y],t:clean(t),h:Math.max(h,1.5),al,b,rot,y:ly,tc}),
  I:(x,y,w,h,src)=>{if(src&&w>1&&h>1)it.push({k:'i',a:[x,y,w,h],src,y:'SIMBOLI'})}};return o}
 /* cornice + cartiglio a striscia in basso */
 const today=()=>new Date().toLocaleDateString('it-IT');
@@ -1271,41 +1271,53 @@ function archTable(b,pans,ty){b.T(20,ty,'TABELLA DI COLLEGAMENTO',2.8,'l',true);
 function archNeedsTab(pans){const devs=S.devices.filter(d=>pans.some(p=>p.id===d.panel));const n=devs.length+devs.reduce((a,d)=>a+integBus(d).reduce((c,B)=>c+B.list.length,0),0);return n>10||devs.some(d=>integBus(d).some(B=>B.pos==='campo'))}
 function drawArchTab(pans,gi,gn){const b=B();frame(b,'Tabella di collegamento','rete e integrazioni','tutti',gi,gn);archTable(b,pans,22);return b.it}
 function drawArch(pans,gi,gn,k,nk,tabSep){const b=B();frame(b,'Architettura di rete',nk>1?'parte '+k+'/'+nk:'Dettagli di collegamento','tutti',gi,gn);
- b.T(20,22,'ARCHITETTURA DI RETE E COLLEGAMENTO IN CAMPO',3.2,'l',true);b.L(20,32,400,32,.8,'MORSETTI');
- b.T(20,29.5,'BACnet/IP · LAN di supervisione · subnet '+(S.mask||'255.255.255.0')+(S.gw?' · gateway '+S.gw:''),2.1,'l',true);
- const n=pans.length,gap=8,pw=Math.min(120,(380-(n-1)*gap)/n),supAll=S.devices.find(d=>LIB[d.model].r==='sup');let ymax=0;
- pans.forEach((pn,i)=>{const x=20+i*(pw+gap),ds=S.devices.filter(d=>d.panel===pn.id),ip=ds.filter(d=>!/^(BACnet MS\/TP|KNX TP)$/.test(LIB[d.model].net)),ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP'),kx=ds.filter(d=>LIB[d.model].net==='KNX TP');
-  let y=50;const fldP=[];b.T(x+9,46,pn.name,2.6,'l',true);
-  const box=(d,dx)=>{const m=LIB[d.model],ni=netInfo(d),h=16+(d.exp.length?3.6:0),wd=x+pw-3-dx,ph=wd>50?photoOf(d.model):null,ch=c=>Math.floor((wd-(ph?16:0))/c);b.R(dx,y,wd,h,m.r==='sup'?.7:.4,'MORSETTI');if(ph)b.I(dx+wd-15.5,y+.8,15,h-1.6,ph);
-   b.T(dx+2,y+4.2,((ni.isMS?ni.pos+') ':'')+d.name).slice(0,Math.min(24,ch(1.25))),2.1,'l',true);b.T(dx+2,y+8,(d.model+' · '+(ni.isMS?'MAC '+d.addr:d.addr)).slice(0,ch(1.1)),1.7);
-   b.T(dx+2,y+11.6,ni.isKNX?('Bus KNX · '+(m.kpsu?'alimentatore '+m.kpsu+' mA':'ind. fisico '+d.addr)).slice(0,ch(1.05)):('Ist. '+ni.inst+(ni.isMS?' · '+(ni.baud/1000).toString().replace('.',',')+' kbps · EOL '+ni.eol:' · porta switch ____')).slice(0,ch(1.05)),1.6,'l',ni.eol==='ON');
-   b.T(dx+2,y+15,(m.r==='gw'?(m.proto||'')+' · '+(m.ports||''):'Morsetti '+ni.term).slice(0,ch(1.05)),1.5);if(d.exp.length)b.T(dx+2,y+18.5,(d.exp.length+' espansioni su '+expBus(d.exp[0])).slice(0,ch(1.05)),1.5);const mid=y+5;y+=h+3.5;
-   if(d.exp.length){const y0=y-3.5,ms2=[];d.exp.forEach((c,i)=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(c+' · '+d.name+'.'+(i+1)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,ioTxt((LIB[c]||{}).io||{}).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});b.L(dx+4,y0,dx+4,ms2.at(-1),.4,'CAVI',BUSC['Bus espansioni']);ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.4,'CAVI',BUSC['Bus espansioni']));y+=1.5}integBus(d).forEach(B=>{const rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),y0=y-3.5,ms2=[];
+ b.T(20,22,'ARCHITETTURA DI RETE E COLLEGAMENTO IN CAMPO',3.2,'l',true);
+ const NV='#1B2E4C',BL='#0b57b7',TL='#0f766e',WH='#ffffff',LN='#c3cfdf',X0=30,BB=44,PT=51,under=(idx,fn)=>{const t=B();fn(t);b.it.splice(idx,0,...t.it)},i0=b.it.length;
+ const n=pans.length,gap=7,pw=Math.min(118,(398-X0-(n-1)*gap)/n),supAll=S.devices.find(d=>LIB[d.model].r==='sup');let ymax=0;const PP=[];
+ /* livello gestione */
+ b.R(X0+2,27,13,8.5,0,'SIMBOLI',null,NV,1);b.R(X0+3,28,11,6,0,'SIMBOLI',null,'#1667d6',.6);b.R(X0+7.5,35.5,2,1.6,0,'SIMBOLI',null,'#5b6b82');b.R(X0+5.5,37,6,.8,0,'SIMBOLI',null,'#5b6b82');
+ b.R(X0+17,26.5,5.5,11,0,'SIMBOLI',null,NV,.6);[0,1,2].forEach(k=>b.R(X0+17.8,27.6+k*2.4,3.9,1.4,0,'SIMBOLI',null,'#2c4466'));
+ b.L(X0+8.5,37.8,X0+8.5,BB,.5,'CAVI',BL);b.L(X0+19.7,37.5,X0+19.7,BB,.5,'CAVI',BL);
+ b.T(X0+27,30,'Postazione operatore · Server di supervisione',2.3,'l',true,0,'TESTI',NV);
+ b.T(X0+27,33.8,'Grafiche, allarmi, trend e schedulazioni su BACnet/IP · '+(supAll?'supervisore di rete '+supAll.name+' ('+supAll.model+')':'supervisore di rete da definire'),1.7);
+ b.T(X0+27,37.3,'Subnet '+(S.mask||'255.255.255.0')+(S.gw?' · gateway '+S.gw:''),1.7);
+ b.L(X0,BB,400,BB,1.3,'MORSETTI',BL);b.R(318,BB-4.6,82,3.6,0,'SIMBOLI',null,BL,1.8);b.T(359,BB-2,'BACnet/IP · LAN di supervisione · Cat.6 S/FTP',1.55,'c',true,0,'TESTI',WH);
+ pans.forEach((pn,i)=>{const x=X0+i*(pw+gap),ds=S.devices.filter(d=>d.panel===pn.id),ip=ds.filter(d=>!/^(BACnet MS\/TP|KNX TP)$/.test(LIB[d.model].net)),ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP'),kx=ds.filter(d=>LIB[d.model].net==='KNX TP');
+  let y=PT+11;const fldP=[],pi0=b.it.length;
+  const box=(d,dx)=>{const m=LIB[d.model],ni=netInfo(d),h=16+(d.exp.length?3.6:0),wd=x+pw-3-dx,ph=wd>50?photoOf(d.model):null,ch=c=>Math.floor((wd-(ph?16:0))/c),sp=m.r==='sup',tc=sp?WH:null,ac=m.r==='gw'?TL:m.r==='knx'?'#2e9e44':(HOUS[m.b]||['','','#6b7a90'])[2];b.R(dx,y,wd,h,sp?0:.3,'MORSETTI',LN,sp?BL:WH,1.2);if(!sp)b.R(dx,y+1.2,1,h-2.4,0,'SIMBOLI',null,ac,.4);if(ph){b.R(dx+wd-16,y+.6,15.4,h-1.2,0,'SIMBOLI',null,WH,.8);b.I(dx+wd-15.5,y+.8,15,h-1.6,ph)}if(sp){b.R(dx+wd-(ph?33:17),y+h-3.6,15.5,2.8,0,'SIMBOLI',null,'#3a78c9',1.4);b.T(dx+wd-(ph?25.2:9.2),y+h-1.7,'SUPERVISORE',1.25,'c',true,0,'TESTI',WH)}
+   b.T(dx+2.5,y+4.2,((ni.isMS?ni.pos+') ':'')+d.name).slice(0,Math.min(24,ch(1.25))),2.1,'l',true,0,'TESTI',tc);b.T(dx+2.5,y+8,(d.model+' · '+(ni.isMS?'MAC '+d.addr:d.addr)).slice(0,ch(1.1)),1.7,'l',false,0,'TESTI',tc);
+   b.T(dx+2.5,y+11.6,ni.isKNX?('Bus KNX · '+(m.kpsu?'alimentatore '+m.kpsu+' mA':'ind. fisico '+d.addr)).slice(0,ch(1.05)):('Ist. '+ni.inst+(ni.isMS?' · '+(ni.baud/1000).toString().replace('.',',')+' kbps · EOL '+ni.eol:' · porta switch ____')).slice(0,ch(1.05)),1.6,'l',ni.eol==='ON',0,'TESTI',tc);
+   b.T(dx+2.5,y+15,(m.r==='gw'?(m.proto||'')+' · '+(m.ports||''):'Morsetti '+ni.term).slice(0,ch(1.05-(sp&&!ph?0:0))),1.5,'l',false,0,'TESTI',tc);if(d.exp.length)b.T(dx+2.5,y+18.5,(d.exp.length+' espansioni su '+expBus(d.exp[0])).slice(0,ch(1.05)),1.5,'l',false,0,'TESTI',tc);const mid=y+5;y+=h+3.5;
+   if(d.exp.length){const y0=y-3.5,ms2=[];d.exp.forEach((c,i)=>{b.R(dx+7,y,wd-7,7.5,.25,'MORSETTI',BUSC['Bus espansioni'],WH,.9);b.T(dx+9,y+3.2,(c+' · '+d.name+'.'+(i+1)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,ioTxt((LIB[c]||{}).io||{}).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});b.L(dx+4,y0,dx+4,ms2.at(-1),.4,'CAVI',BUSC['Bus espansioni']);ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.4,'CAVI',BUSC['Bus espansioni']));y+=1.5}integBus(d).forEach(B=>{const rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),y0=y-3.5,ms2=[];
     if(B.pos==='campo'){b.L(dx+4,y0,dx+4,y+1.6,.4,'CAVI',colOf(B.pr));b.T(dx+6,y+1,(B.pr+(B.po?' porta '+B.po:'')+' · '+B.list.length+' disp. in campo, via '+(rs?'X2':'switch')+' (sotto)').slice(0,ch(1.05)),1.5,'l',true);fldP.push({B,ry:y+1.6,x0:dx+4});y+=4.5;return}
     b.T(dx+6,y+1,(B.pr+' · '+(rs?T:'RJ-45')+' · '+B.list.length+' disp. '+posLbl(B)).slice(0,ch(1.05)),1.55,'l',true);y+=3;
-    L.forEach(x=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(x.tag+' · '+integAddrLbl(B.pr,x.addr)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,(x.tipo+' · '+T+(x.eol?' · EOL 120 Ω':'')).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});
+    L.forEach(x=>{b.R(dx+7,y,wd-7,7.5,.25,'MORSETTI',colOf(B.pr),WH,.9);b.R(dx+7,y+1.2,.7,5.1,0,'SIMBOLI',null,colOf(B.pr));b.T(dx+9,y+3.2,(x.tag+' · '+integAddrLbl(B.pr,x.addr)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,(x.tipo+' · '+T+(x.eol?' · EOL 120 Ω':'')).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});
     if(B.list.length>MAX){b.T(dx+9,y+1.5,('+ altri '+(B.list.length-MAX)+' (Excel "Integrazioni")').slice(0,ch(1)),1.4);y+=3.5}
     b.L(dx+4,y0,dx+4,ms2.at(-1),.4,'CAVI',colOf(B.pr));ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.4,'CAVI',colOf(B.pr)));b.T(dx+7,y+1.2,cabLbl(B).slice(0,ch(1.25)),1.3);y+=4});const sb=sbusOf(d.model),ss=busSens(d);if(sb&&ss.length){b.L(dx+4,y-3.5,dx+4,y+2.5,.4,'CAVI',sb.col);b.T(dx+6,y+1,(sb.n+' ('+sb.t.join(' ')+'): '+ss.map(p=>p.tag||p.n).join(', ')).slice(0,ch(1)),1.5,'l',true);y+=4.5}return mid};
-  if(ip.length){const mids=ip.map(d=>box(d,x+10));b.L(x+5,32,x+5,mids[mids.length-1],.5,'MORSETTI');mids.forEach(mm=>b.L(x+5,mm,x+10,mm,.5,'MORSETTI'))}
+  if(ip.length){const mids=ip.map(d=>box(d,x+10));b.L(x+5,BB,x+5,mids[mids.length-1],.5,'MORSETTI',BL);mids.forEach(mm=>b.L(x+5,mm,x+10,mm,.5,'MORSETTI',BL));b.C(x+5,BB,.8,'MORSETTI');
+   b.R(x+1,BB+1.6,9,3.4,0,'SIMBOLI',null,NV,.6);[0,1,2,3,4].forEach(k=>b.R(x+1.9+k*1.5,BB+2.8,1,1.1,0,'SIMBOLI',null,k<ip.length?'#4ade80':'#5b6b82'));b.T(x+11.5,BB+4.3,'Switch '+pn.name,1.4,'l',true,0,'TESTI',NV)}
   if(ms.length){const sup=ip.find(d=>LIB[d.model].r==='sup'||LIB[d.model].router);let y0=y-2;if(!sup){b.T(x+16,y+2,'Trunk MS/TP da '+(supAll?supAll.name:'supervisore'),1.7,'l',true);y+=5;y0=y-2}
    const mids=ms.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.6,'CAVI',BUSC['BACnet MS/TP']);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.6,'CAVI',BUSC['BACnet MS/TP']));
    b.T(x+12,y+1.5,'Trunk '+netInfo(ms[0]).trunk+' · daisy-chain 1 -> '+ms.length+' · schermo a terra in un solo punto',1.5);y+=5}
   if(kx.length){let y0=y-2;if(!ip.some(d=>LIB[d.model].kip||/KNX IP/.test(d.model))){b.T(x+16,y+2,'Linea KNX',1.7,'l',true);y+=5;y0=y-2}const mids=kx.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.6,'CAVI',BUSC.KNX);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.6,'CAVI',BUSC.KNX));
    const k=knxCalc(pn);b.T(x+12,y+1.5,'Linea KNX TP · '+kx.length+' disp. · carico '+k.load+' mA / alimentatori '+k.psu+' mA',1.5);y+=5}
-  const yb=40+Math.max(y-38,24);b.R(x,40,pw,yb-40,.25,'CORNICE');
-  /* integrazioni in campo : disegnate fuori dal quadro, sotto la cornice, attraverso X2 / switch */
-  if(fldP.length){const f0=yb+6,rxs=fldP.map((F,k)=>x+pw+1.5+k*1.5),bw=pw-14;let yF=f0+7;
-   b.T(x+3,f0+3.6,('IN CAMPO · fuori quadro '+pn.name).slice(0,Math.floor(pw/1.3)),1.9,'l',true);
+  const yb=PT+Math.max(y-PT+2,24);under(pi0,t=>{t.R(x,PT,pw,yb-PT,.35,'CORNICE',NV,'#f4f7fb',2);t.R(x,PT,pw,7.5,0,'SIMBOLI',null,NV,2);t.R(x,PT+4,pw,3.5,0,'SIMBOLI',null,NV);t.T(x+9,PT+5.2,pn.name,2.5,'l',true,0,'TESTI',WH);t.T(x+pw-3,PT+5,ds.length+' dispositiv'+(ds.length===1?'o':'i'),1.55,'r',false,0,'TESTI','#c9d6ea')});
+  PP.push({x,pn,yb,fldP});ymax=Math.max(ymax,yb)});
+ const YB=Math.max(...PP.map(p=>p.yb),PT+30),anyF=PP.some(p=>p.fldP.length);let yFm=YB;
+ PP.forEach(({x,pn,yb,fldP})=>{let y=yb;  /* integrazioni in campo : disegnate fuori dal quadro, sotto la cornice, attraverso X2 / switch */
+  if(fldP.length){const f0=YB+9,rxs=fldP.map((F,k)=>x+pw+1.5+k*1.5),bw=pw-14;let yF=f0+9.5;
+   const fi0=b.it.length;b.T(x+3,f0+3.9,('IN CAMPO · fuori quadro '+pn.name).slice(0,Math.floor(pw/1.3)),1.9,'l',true,0,'TESTI',TL);
    fldP.forEach((F,k)=>{const B=F.B,rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),rx=rxs[k],ms2=[];
     const cc=colOf(B.pr);b.L(F.x0,F.ry,rx,F.ry,.4,'CAVI',cc);b.L(rx,F.ry,rx,yF+1.2,.4,'CAVI',cc);b.L(rx,yF+1.2,x+4,yF+1.2,.4,'CAVI',cc);
     b.T(x+6,yF,(B.pr+(B.po?' · porta '+B.po:'')+' · '+T+' · '+B.list.length+' disp.').slice(0,Math.floor(bw/1.05)),1.55,'l',true);const yh=yF+1.2;yF+=3;
-    L.forEach(t=>{b.R(x+7,yF,bw,7.5,.3,'MORSETTI');b.T(x+9,yF+3.2,(t.tag+' · '+integAddrLbl(B.pr,t.addr)+(t.dup?' ! INDIRIZZO DOPPIO':'')).slice(0,Math.floor(bw/1.2)),1.7,'l',true);b.T(x+9,yF+6.3,(t.tipo+' · '+T+(t.eol?' · EOL':'')).slice(0,Math.floor(bw/1)),1.4);ms2.push(yF+3.7);yF+=9});
+    L.forEach(t=>{b.R(x+7,yF,bw,7.5,.25,'MORSETTI',cc,WH,.9);b.R(x+7,yF+1.2,.7,5.1,0,'SIMBOLI',null,cc);b.T(x+9,yF+3.2,(t.tag+' · '+integAddrLbl(B.pr,t.addr)+(t.dup?' ! INDIRIZZO DOPPIO':'')).slice(0,Math.floor(bw/1.2)),1.7,'l',true);b.T(x+9,yF+6.3,(t.tipo+' · '+T+(t.eol?' · EOL':'')).slice(0,Math.floor(bw/1)),1.4);ms2.push(yF+3.7);yF+=9});
     if(B.list.length>MAX){b.T(x+9,yF+1.5,'+ altri '+(B.list.length-MAX)+' (Excel "Integrazioni")',1.4);yF+=3.5}
     b.L(x+4,yh,x+4,ms2.at(-1),.4,'CAVI',cc);ms2.forEach(mm=>b.L(x+4,mm,x+7,mm,.4,'CAVI',cc));b.T(x+7,yF+1.2,cabLbl(B).slice(0,Math.floor(bw/1.25)),1.3);yF+=5});
-   const any=fldP.some(F=>F.B.P.rs),ys=fldP.map(F=>F.ry);b.R(x+pw-2.2,Math.min(...ys)-1.6,4.4,Math.max(...ys)-Math.min(...ys)+3.2,.3,'MORSETTI');b.T(x+pw,Math.min(...ys)-2.4,any?'X2':'SW',1.3,'c',true);
-   b.R(x,f0,pw,yF-f0,.2,'CAVI');y=yF+2}
-  ymax=Math.max(ymax,y)});
- {const LG=busLegend(pans);if(LG.length){const ly0=ymax+6;b.T(20,ly0,'LEGENDA COLORI BUS',2,'l',true);LG.slice(0,15).forEach((l,i)=>{const cx=20+(i%5)*76,cy=ly0+4.5+Math.floor(i/5)*3.6;b.L(cx,cy-0.6,cx+7,cy-0.6,1.2,'CAVI',l.c);b.T(cx+8.5,cy,(l.n+' · '+l.d).slice(0,40),1.55,l.n.length>0?'l':'l',false)});ymax=ly0+4.5+Math.ceil(Math.min(LG.length,15)/5)*3.6}}
+   const any=fldP.some(F=>F.B.P.rs),ys=fldP.map(F=>F.ry);b.R(x+pw-2.2,Math.min(...ys)-1.6,4.4,Math.max(...ys)-Math.min(...ys)+3.2,.3,'MORSETTI',TL,WH,.6);b.T(x+pw,Math.min(...ys)-2.4,any?'X2':'SW',1.3,'c',true,0,'TESTI',TL);
+   under(fi0,t=>{t.R(x,f0,pw,yF-f0,.3,'CAVI',TL,'#f3faf8',2);t.R(x,f0,pw,5.6,0,'SIMBOLI',null,'#d5ece7',2);t.R(x,f0+3,pw,2.6,0,'SIMBOLI',null,'#d5ece7')});y=yF+2}
+  yFm=Math.max(yFm,y)});ymax=Math.max(ymax,yFm);
+ const yAut=YB+(anyF?4:3);under(i0,t=>{const band=(y0,y1,lab,c,bg)=>{t.R(20,y0,380,y1-y0,0,'SIMBOLI',null,bg,1.6);t.R(20,y0,7,y1-y0,0,'SIMBOLI',null,c,1.6);const hh=Math.min(1.9,(y1-y0-3)/(lab.length*.85));t.T(24.9,(y0+y1)/2+lab.length*hh*.42,lab,hh,'l',true,90,'TESTI',WH)};band(25,BB+0.5-1.8,'GESTIONE',BL,'#edf3fb');band(BB+2.2,yAut,'AUTOMAZIONE',NV,'#f1f4f8');if(anyF)band(yAut+1.4,ymax+1.5,'CAMPO',TL,'#eef7f5')});ymax+=2;
+ {const LG=busLegend(pans);if(LG.length){const ly0=ymax+6,nr=Math.ceil(Math.min(LG.length,15)/5);b.R(20,ly0-4,380,nr*3.6+7.5,.25,'CORNICE',LN,WH,1.4);b.T(23,ly0,'LEGENDA COLORI BUS',1.9,'l',true,0,'TESTI',NV);LG.slice(0,15).forEach((l,i)=>{const cx=23+(i%5)*75,cy=ly0+4.5+Math.floor(i/5)*3.6;b.L(cx,cy-0.6,cx+7,cy-0.6,1.2,'CAVI',l.c);b.T(cx+8.5,cy,(l.n+' · '+l.d).slice(0,40),1.55,l.n.length>0?'l':'l',false)});ymax=ly0+4.5+nr*3.6}}
  if(tabSep){b.T(20,Math.max(ymax+8,150),'TABELLA DI COLLEGAMENTO: nel foglio successivo.',2.4,'l',true);return b.it}
  const ty=Math.max(ymax+10,150);archTable(b,pans,ty);
  return b.it}
@@ -1327,15 +1339,15 @@ function allSheets(ids){const sel=new Set(ids),all=ids.length===S.devices.length
  const gn=pages.length+1;return[{d:null,t:'Indice',items:applyTB(drawIndex(pages,gn))},...pages.map((p,i)=>({d:p.d||null,t:p.t,items:applyTB(p.make(i+2,gn))}))]}
 function toSVG(items,w=420,h=297){const e=esc;return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" style="background:#fff;color:#111" font-family="Arial,Helvetica,sans-serif">`+items.map(o=>{const a=o.a;
  if(o.k==='l')return`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="${o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')}" stroke-width="${Math.max(o.w,.2)}"/>`;
- if(o.k==='r')return`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')}" stroke-width="${Math.max(o.w,.2)}"/>`;
+ if(o.k==='r')return`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"${o.rx?` rx="${o.rx}"`:''} fill="${o.fill||'none'}" stroke="${o.w?(o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')):'none'}" stroke-width="${Math.max(o.w,.2)}"/>`;
  if(o.k==='c')return`<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="${o.y==='MORSETTI'?'#0b57b7':'none'}" stroke="#111" stroke-width="${Math.max(o.w,.2)}"/>`;
  if(o.k==='i')return`<image href="${o.src}" x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" preserveAspectRatio="xMidYMid meet"/>`;
- return`<text x="${a[0]}" y="${a[1]}"${o.rot?` transform="rotate(-${o.rot} ${a[0]} ${a[1]})"`:''} font-size="${o.h*1.4}" text-anchor="${o.al==='c'?'middle':o.al==='r'?'end':'start'}" font-weight="${o.b?700:400}" fill="#111">${e(o.t)}</text>`}).join('')+'</svg>'}
+ return`<text x="${a[0]}" y="${a[1]}"${o.rot?` transform="rotate(-${o.rot} ${a[0]} ${a[1]})"`:''} font-size="${o.h*1.4}" text-anchor="${o.al==='c'?'middle':o.al==='r'?'end':'start'}" font-weight="${o.b?700:400}" fill="${o.tc||'#111'}">${e(o.t)}</text>`}).join('')+'</svg>'}
 function toPDF(sheets){const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
  sheets.forEach((sh,i)=>{if(i)doc.addPage('a3','landscape');for(const o of sh.items){const a=o.a;if(o.col){const h=o.col.replace('#','');doc.setDrawColor(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16))}else doc.setDrawColor(o.y==='MORSETTI'?11:17,o.y==='MORSETTI'?87:17,o.y==='MORSETTI'?183:17);doc.setLineWidth(o.w||.25);
   if(o.k==='i'){try{const fm=/^data:image\/png/.test(o.src)?'PNG':'JPEG',pr=doc.getImageProperties(o.src),k=Math.min(a[2]/pr.width,a[3]/pr.height),w=pr.width*k,h=pr.height*k;doc.addImage(o.src,fm,a[0]+(a[2]-w)/2,a[1]+(a[3]-h)/2,w,h)}catch(e){}}
-  else if(o.k==='l')doc.line(a[0],a[1],a[2],a[3]);else if(o.k==='r')doc.rect(a[0],a[1],a[2],a[3]);else if(o.k==='c'){if(o.y==='MORSETTI'){doc.setFillColor(11,87,183);doc.circle(a[0],a[1],a[2],'FD')}else doc.circle(a[0],a[1],a[2])}
-  else{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.h*4);doc.text(o.t.replace(/²/g,'2').replace(/³/g,'3'),a[0],a[1],o.rot?{angle:o.rot}:{align:o.al==='c'?'center':o.al==='r'?'right':'left'})}}});
+  else if(o.k==='l')doc.line(a[0],a[1],a[2],a[3]);else if(o.k==='r'){let st='S';if(o.fill){const f=o.fill.replace('#','');doc.setFillColor(parseInt(f.slice(0,2),16),parseInt(f.slice(2,4),16),parseInt(f.slice(4,6),16));st=o.w?'FD':'F'}if(o.rx)doc.roundedRect(a[0],a[1],a[2],a[3],o.rx,o.rx,st);else doc.rect(a[0],a[1],a[2],a[3],st)}else if(o.k==='c'){if(o.y==='MORSETTI'){doc.setFillColor(11,87,183);doc.circle(a[0],a[1],a[2],'FD')}else doc.circle(a[0],a[1],a[2])}
+  else{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.h*4);if(o.tc){const f=o.tc.replace('#','');doc.setTextColor(parseInt(f.slice(0,2),16),parseInt(f.slice(2,4),16),parseInt(f.slice(4,6),16))}else doc.setTextColor(17,17,17);doc.text(o.t.replace(/²/g,'2').replace(/³/g,'3'),a[0],a[1],o.rot?{angle:o.rot}:{align:o.al==='c'?'center':o.al==='r'?'right':'left'})}}});
  doc.setProperties({title:(S.code||'')+' '+(S.name||'')+' – schemi I/O',creator:'B2A Smart BMS'});return doc.output('arraybuffer')}
 function toDXF(sheets){const o=[];const P=(...v)=>{for(let i=0;i<v.length;i+=2)o.push(v[i],v[i+1])};
  const enc=t=>t;
@@ -1347,7 +1359,7 @@ function toDXF(sheets){const o=[];const P=(...v)=>{for(let i=0;i<v.length;i+=2)o
  P(0,'SECTION',2,'ENTITIES');const f=v=>(+v).toFixed(3);
  sheets.forEach((sh,i)=>{const ox=i*440,Y=y=>297-y,X=x=>ox+x;for(const e of sh.items){const a=e.a,ly=e.y||'0';
   if(e.k==='l')P(0,'LINE',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',11,f(X(a[2])),21,f(Y(a[3])),31,'0.0');
-  else if(e.k==='r'){const [x,y,w,h]=a;[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].forEach(q=>P(0,'LINE',8,ly,10,f(X(q[0])),20,f(Y(q[1])),30,'0.0',11,f(X(q[2])),21,f(Y(q[3])),31,'0.0'))}
+  else if(e.k==='r'&&e.fill&&!e.w);else if(e.k==='r'){const [x,y,w,h]=a;[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].forEach(q=>P(0,'LINE',8,ly,10,f(X(q[0])),20,f(Y(q[1])),30,'0.0',11,f(X(q[2])),21,f(Y(q[3])),31,'0.0'))}
   else if(e.k==='i');else if(e.k==='c')P(0,'CIRCLE',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',40,f(a[2]));
   else{const al=e.al==='c'?1:e.al==='r'?2:0;P(0,'TEXT',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',40,f(e.h),1,enc(e.t),...(e.rot?[50,e.rot]:[]),7,'STANDARD');if(al)P(72,al,11,f(X(a[0])),21,f(Y(a[1])),31,'0.0')}}});
  P(0,'ENDSEC',0,'EOF');const str=o.join('\r\n')+'\r\n',u=new Uint8Array(str.length);for(let i=0;i<str.length;i++)u[i]=str.charCodeAt(i)&255;return u}
@@ -1858,7 +1870,7 @@ function toVSDX(sheets){const z=new JSZip(),IN=25.4,f=v=>(+v).toFixed(4),X=v=>f(
  const LAY=['CORNICE','MORSETTI','CAVI','SIMBOLI','TESTI'],LC={CORNICE:'#000000',MORSETTI:'#0B57B7',CAVI:'#000000',SIMBOLI:'#000000',TESTI:'#000000'},C=(n,v,u)=>`<Cell N="${n}" V="${v}"${u?` U="${u}"`:''}/>`;
  const names=new Set();const pg=sheets.map((sh,i)=>{let nm=((i+1)+' '+sh.t).replace(/[\\\/:*?"<>|\[\]]/g,' ').replace(/\s+/g,' ').slice(0,60).trim();while(names.has(nm))nm+='_';names.add(nm);let id=1;const S_=[];
   const base=(px,py,w,h,lx,ly,y)=>C('PinX',f(px))+C('PinY',f(py))+C('Width',f(w))+C('Height',f(h))+C('LocPinX',f(lx))+C('LocPinY',f(ly))+C('LayerMember',String(Math.max(0,LAY.indexOf(y))));
-  for(const o of sh.items){if(o.k==='i')continue;const a=o.a,lw=C('LineWeight',f((o.w||.25)/IN))+C('LineColor',o.y==='MORSETTI'?'#0B57B7':'#000000')+C('LinePattern','1');
+  for(const o of sh.items){if(o.k==='i'||(o.k==='r'&&o.fill&&!o.w))continue;const a=o.a,lw=C('LineWeight',f((o.w||.25)/IN))+C('LineColor',o.y==='MORSETTI'?'#0B57B7':'#000000')+C('LinePattern','1');
    if(o.k==='l'){const x1=a[0]/IN,y1=(297-a[1])/IN,x2=a[2]/IN,y2=(297-a[3])/IN,mx=Math.min(x1,x2),my=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);
     S_.push(`<Shape ID="${id++}" Type="Shape">${base(mx+w/2,my+h/2,w,h,w/2,h/2,o.y)}${lw}<Section N="Geometry" IX="0">${C('NoFill','1')}${C('NoLine','0')}${C('NoShow','0')}<Row T="MoveTo" IX="1">${C('X',f(x1-mx))}${C('Y',f(y1-my))}</Row><Row T="LineTo" IX="2">${C('X',f(x2-mx))}${C('Y',f(y2-my))}</Row></Section></Shape>`)}
    else if(o.k==='r'){const w=a[2]/IN,h=a[3]/IN,x=a[0]/IN,y=(297-a[1]-a[3])/IN;
