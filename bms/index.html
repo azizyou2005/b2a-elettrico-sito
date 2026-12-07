@@ -124,7 +124,7 @@ textarea{min-height:110px}
 </style>
 <div class="wrap"><aside id="lib" aria-label="Libreria componenti"><div class="lh"><div class="row" style="justify-content:space-between"><h2>Libreria</h2><button class="btn sec sm" id="libx" aria-label="Riduci o apri la libreria">◀</button></div>
 <input id="libq" type="search" placeholder="Cerca codice o descrizione (es. IOM, ECY, NR24)" autocomplete="off"><p id="libhint"></p></div><div id="libl"></div></aside>
-<main id="app"><p class="hint">Caricamento del progetto…</p></main><p class="legal" style="max-width:1100px;margin:18px auto 10px;padding:0 16px;font-size:11px;line-height:1.45;opacity:.65">Johnson Controls, Metasys, Facility Explorer, Distech Controls, ECLYPSE, Siemens, Schneider Electric, Honeywell, Trend, Tridium, Niagara, EasyIO, KNX e gli altri nomi di prodotti e marchi citati appartengono ai rispettivi proprietari e servono solo a indicare la compatibilità dei dispositivi. B2A Smart BMS è un software indipendente di B2A High Technology Automation, non affiliato né approvato da questi produttori. I disegni dei dispositivi sono illustrazioni indicative; le foto reali sono caricate dall'utente, che ne è responsabile. Dati tecnici da verificare sempre sulle schede ufficiali.</p></div>
+<main id="app"><p class="hint">Caricamento del progetto…</p></main></div>
 
 <style>
 .ctl-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
@@ -690,6 +690,7 @@ function devSVG(c){const m=LIB[c]||{io:{},b:'Altro',r:'ctl'},[bg,fg,ac]=m.r==='g
 function gph(){if(!window.__gph){try{window.__gph=JSON.parse(localStorage.getItem('b2a-bms-foto')||'{}')||{}}catch(e){window.__gph={}}}return window.__gph}
 function saveGph(){try{localStorage.setItem('b2a-bms-foto',JSON.stringify(gph()));return true}catch(e){toast('Memoria foto piena: elimina qualche foto');return false}}
 function photoOf(c){const p=(S.photos||{})[c]||gph()[c];return p&&/^data:image\/(jpeg|png|webp);base64,/.test(p)?p:null}
+const LEGAL=`<section class="card"><p class="hint" style="margin:0;font-size:12px;line-height:1.5">Johnson Controls, Metasys, Facility Explorer, Distech Controls, ECLYPSE, Siemens, Schneider Electric, Honeywell, Trend, Tridium, Niagara, EasyIO, KNX e gli altri nomi di prodotti e marchi citati appartengono ai rispettivi proprietari e servono solo a indicare la compatibilità dei dispositivi. B2A Smart BMS è un software indipendente di B2A High Technology Automation, non affiliato né approvato da questi produttori. I disegni dei dispositivi sono illustrazioni indicative; le foto reali sono caricate dall'utente, che ne è responsabile. Dati tecnici da verificare sempre sulle schede ufficiali.</p></section>`;
 function devPic(c){const us=symUse('m:'+c);if(us)return symSVGof(us,'usym');const ph=photoOf(c);return ph?`<img src="${ph}" alt="Foto ${esc(c)}">`:devSVG(c)}
 function photoUpload(model,file){if(!file||!/^image\//.test(file.type)){toast('Scegli un file immagine');return}const img=new Image(),url=URL.createObjectURL(file);
  img.onload=()=>{const k=Math.min(1,360/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
@@ -784,7 +785,7 @@ function vLists(){return`<section class="card"><h2 class="lead">Esporta liste I/
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
  document.getElementById('undo').disabled=!hist.length;
  syncCustom();if(S.devices.length&&!S.devices.some(d=>d.id===curDev))curDev=S.devices[0].id;S.devices.forEach(ensureTags);S.devices.forEach(d=>{if(!LIB[d.model])LIB[d.model]={b:'JCI',grp:'Non trovato',r:'ctl',net:'?',io:{},d:'Modello non trovato',custom:true}});S.devices.forEach(assign);
- app.innerHTML=({prog:vProg,quadro:vQuadro,rete:vRete,integ:vInteg,schemi:vSchemi,logica:vLogic,io:()=>vPunti()+vVer()+vLists()})[view]();renderLib();}
+ app.innerHTML=({prog:vProg,quadro:vQuadro,rete:vRete,integ:vInteg,schemi:vSchemi,logica:vLogic,io:()=>vPunti()+vVer()+vLists()})[view]()+(view==='prog'?LEGAL:'');renderLib();}
 
 /* ---------- Editor punto ---------- */
 const dlg=document.getElementById('dlg');
