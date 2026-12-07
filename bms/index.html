@@ -574,6 +574,16 @@ const IKIND=['AI','AO','BI','BO','MV','AV','BV'];
 const integs=()=>S.integ||(S.integ=[]);
 const prOf=k=>{const t=ITPL[k]||ITPL.custom;return k==='n2'?t.pr:[...new Set([...t.pr,'Modbus RTU','Modbus TCP','BACnet MS/TP','BACnet/IP','KNX','KNX IP','M-Bus','LonWorks','DALI','SNMP'])]};
 const posOf=g=>g.pos==='quadro'?'quadro':'campo';
+const BUSC={'BACnet/IP':'#0b57b7','BACnet MS/TP':'#f07c12','Bus espansioni':'#9a3412','Modbus RTU':'#0f766e','Modbus TCP':'#06b6d4','M-Bus':'#8d6e63','KNX':'#2e9e44','KNX TP':'#2e9e44','KNX IP':'#7cb342','DALI':'#d4a017','LonWorks':'#7b1fa2','N2':'#c62828','SNMP':'#546e7a'};
+const colOf=pr=>BUSC[pr]||'#0f766e';
+/* bus presenti nei quadri indicati, con il loro colore (per la legenda) */
+function busLegend(pans){const L=new Map(),add=(n,c,d)=>{if(!L.has(n))L.set(n,{c,d})};const ds=S.devices.filter(d=>pans.some(p=>p.id===d.panel));
+ if(ds.some(d=>!/^(BACnet MS\/TP|KNX TP)$/.test(LIB[d.model].net)))add('BACnet/IP',BUSC['BACnet/IP'],'LAN di supervisione · Cat.6 S/FTP');
+ if(ds.some(d=>LIB[d.model].net==='BACnet MS/TP'))add('BACnet MS/TP',BUSC['BACnet MS/TP'],'trunk RS-485 + - COM SH');
+ if(ds.some(d=>LIB[d.model].net==='KNX TP'))add('KNX TP',BUSC.KNX,'linea KNX + -');
+ if(ds.some(d=>(d.exp||[]).length))add('Bus espansioni',BUSC['Bus espansioni'],'moduli di espansione');
+ ds.forEach(d=>{const sb=sbusOf(d.model);if(sb&&busSens(d).length)add(sb.n,sb.col,'sonde su bus '+sb.t.join(' '));integBus(d).forEach(B=>add(B.pr,colOf(B.pr),B.P.rs?'bus '+(B.P.T||[]).join(' '):'Ethernet RJ-45'))});
+ return [...L].map(([n,v])=>({n,...v}))}
 function hostOpts(sel){return S.devices.filter(d=>LIB[d.model]&&LIB[d.model].r!=='knx'&&LIB[d.model].r!=='exp').map(d=>[d.id,d.name+' · '+d.model+' ('+((S.panels.find(p=>p.id===d.panel)||{}).name||'')+')']).map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${esc(l)}</option>`).join('')}
 function vInteg(){const L=integs(),cats=[...new Set(Object.values(ITPL).map(t=>t.c))];
  return`<section class="card"><h2 class="lead">Integrazioni</h2><p class="hint">Dispositivi di terze parti letti o comandati via bus: Modbus RTU/TCP, BACnet MS/TP/IP, N2, M-Bus, KNX. Scegli un dispositivo standard (pompe, inverter, multimetri, contabilizzatori, interruttori, generatori…) oppure "Dispositivo personalizzato" e imposta tu i punti. Ogni integrazione va sotto un regolatore o un supervisore: i bus RS-485 / M-Bus ricevono i morsetti su X2 e compaiono nell'architettura, nel foglio "Collegamenti bus" e nell'Excel "Integrazioni". Registri e oggetti vanno presi dal manuale del costruttore.</p>
@@ -594,7 +604,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(
  else if(t.dataset.ipf){const g=integs()[+t.dataset.i];if(!g)return;commit(()=>{g.pts[+t.dataset.j][t.dataset.ipf]=t.value})}});
 const integOf=d=>(S.integ||[]).filter(g=>g.host===d.id);
 const isSerGw=d=>{const m=LIB[d&&d.model]||{};return m.r==='gw'&&/RTU|485|M-Bus|MS\/TP|N2|seriale/i.test((m.proto||'')+' '+(m.ports||'')+' '+(m.ds||m.d||''))};
-const nPorts=d=>{if(!d)return 1;if(+d.nport>0)return +d.nport;const m=LIB[d.model]||{};const t=(m.proto||'')+' '+(m.ports||'')+' '+JSON.stringify(m);const r=t.match(/(\d+)\s*porte seriali/i);return r?+r[1]:1};
+const nPortsMax=d=>/Z-KEY/i.test((d&&d.model)||'')?2:16;
+const nPorts=d=>{if(!d)return 1;if(+d.nport>0)return Math.min(+d.nport,nPortsMax(d));const m=LIB[d.model]||{};const t=(m.proto||'')+' '+(m.ports||'')+' '+JSON.stringify(m);const r=t.match(/(\d+)\s*porte seriali/i);return r?+r[1]:1};
 const portOf=g=>Math.max(1,+g.porta||1);
 /* dispositivi di campo integrati su bus, uno per uno, raggruppati per protocollo (indirizzi consecutivi dal primo) */
 const nextAddr=(a,i)=>{a=String(a||'').trim();const ip=a.match(/^(\d+\.\d+\.(?:\d+\.)?)(\d+)$/);if(ip)return ip[1]+(+ip[2]+i);if(/^\d+$/.test(a))return String(+a+i);return a?(i?a+'+'+i:a):'-'};
@@ -620,10 +631,10 @@ function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
    <text x="${tx}" y="${y+53}" font-size="11.5" fill="${sup?'#dbe8fb':'currentColor'}" opacity=".85">${esc(m.net==='BACnet MS/TP'?'MAC '+d.addr+' · EOL '+netInfo(d).eol:m.net==='KNX TP'?(m.kpsu?'Alimentatore '+m.kpsu+' mA':'Ind. fisico '+d.addr):d.addr)}</text>
    ${d.exp.length?`<text x="${dx+8}" y="${y+76}" font-size="11" fill="${sup?'#dbe8fb':'#c25e00'}">${d.exp.length} modul${d.exp.length>1?'i':'o'} di espansione su ${esc(expBus(d.exp[0]))} ↓</text>`:''}
    <text x="${dx+8}" y="${y+h-9}" font-size="10" fill="${sup?'#dbe8fb':'currentColor'}" opacity=".8">${esc(cm.k==='ip'?'RJ-45':cm.k==='knx'?'KNX':'MS/TP')}</text>${chips(cm.t,dx+48,y+h-21,cm.col,w-56)}`;const mid=y+h/2;y+=h+12;
-   if(d.exp.length){const y0=y-12,ec='#c25e00';inner+=`<text x="${dx+14}" y="${y+4}" font-size="10.5" font-weight="700" fill="${ec}">${esc(expBus(d.exp[0]))}</text>`;y+=10;const mids=[];
+   if(d.exp.length){const y0=y-12,ec=BUSC['Bus espansioni'];inner+=`<text x="${dx+14}" y="${y+4}" font-size="10.5" font-weight="700" fill="${ec}">${esc(expBus(d.exp[0]))}</text>`;y+=10;const mids=[];
     d.exp.forEach((c,i)=>{const m2=LIB[c]||{};inner+=`<rect x="${dx+24}" y="${y}" width="${w-24}" height="48" rx="5" fill="var(--card)" stroke="${ec}"/><rect x="${dx+28}" y="${y+4}" width="58" height="40" rx="4" fill="#fff"/>${archPic(c,dx+30,y+6,54,36)}<text x="${dx+94}" y="${y+18}" font-size="11.5" font-weight="700" fill="currentColor">${esc(c)}</text><text x="${dx+94}" y="${y+33}" font-size="10" fill="currentColor" opacity=".8">${esc((d.name+'.'+(i+1)+' · '+ioTxt(m2.io||{})).slice(0,34))}</text>`;mids.push(y+24);y+=52});
     inner+=`<line x1="${dx+12}" y1="${y0}" x2="${dx+12}" y2="${mids.at(-1)}" stroke="${ec}" stroke-width="2"/>`+mids.map(mm=>`<line x1="${dx+12}" y1="${mm}" x2="${dx+24}" y2="${mm}" stroke="${ec}" stroke-width="2"/>`).join('');y+=8}
-   integBus(d).forEach(B=>{const ic='#0f766e',rs=!!B.P.rs,T=rs?(B.P.T||[]):['RJ-45'],MAX=12,L=B.list.slice(0,MAX),y0=y-12;
+   integBus(d).forEach(B=>{const ic=colOf(B.pr),rs=!!B.P.rs,T=rs?(B.P.T||[]):['RJ-45'],MAX=12,L=B.list.slice(0,MAX),y0=y-12;
     /* dispositivi in campo : solo l'uscita qui, il disegno va fuori dal quadro (sotto) */
     if(B.pos==='campo'){const ry=y+6;inner+=`<line x1="${dx+12}" y1="${y0}" x2="${dx+12}" y2="${ry}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/><text x="${dx+16}" y="${y+2}" font-size="10.5" font-weight="700" fill="${ic}">${esc(B.pr)}${B.po?' · porta '+B.po:''} · ${B.list.length} disp. in campo ↓ ${rs?'via X2':'via switch'}</text>`;fld.push({B,ry,x0:dx+12});y+=18;return}
     inner+=`<text x="${dx+14}" y="${y+4}" font-size="10.5" font-weight="700" fill="${ic}">${esc(B.pr)} · ${esc(rs?T.join(' '):'RJ-45')} · ${B.list.length} disp. ${posLbl(B)}</text>`;y+=10;const mids=[];
@@ -646,7 +657,7 @@ function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
   const ph=Math.max(y-top,90);let fh=0,fsvg='';
   /* campo : fuori dal quadro, sotto la cornice, collegato attraverso la morsettiera X2 (o lo switch) */
   if(fld.length){const ic='#0f766e',yb=top+ph,f0=yb+20;let yF=f0+34;const rxs=fld.map((F,k)=>x+W-5-k*5),anyRs=fld.some(F=>F.B.P.rs),anyIp=fld.some(F=>!F.B.P.rs);
-   fld.forEach((F,k)=>{const B=F.B,rs=!!B.P.rs,T=rs?(B.P.T||[]):['RJ-45'],MAX=12,L=B.list.slice(0,MAX),rx=rxs[k];
+   fld.forEach((F,k)=>{const B=F.B,ic=colOf(B.pr),rs=!!B.P.rs,T=rs?(B.P.T||[]):['RJ-45'],MAX=12,L=B.list.slice(0,MAX),rx=rxs[k];
     fsvg+=`<line x1="${F.x0}" y1="${F.ry}" x2="${rx}" y2="${F.ry}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/><line x1="${rx}" y1="${F.ry}" x2="${rx}" y2="${yF+6}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/>
      <text x="${x+16}" y="${yF+2}" font-size="10.5" font-weight="700" fill="${ic}">${esc(B.pr)}${B.po?' · porta '+B.po:''} · ${esc(rs?T.join(' '):'RJ-45')} · ${B.list.length} disp. in campo</text>
      <line x1="${rx}" y1="${yF+6}" x2="${x+12}" y2="${yF+6}" stroke="${ic}" stroke-width="2" stroke-dasharray="5 3"/>`;const yh=yF+6;yF+=12;const mids=[];
@@ -657,10 +668,11 @@ function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
   hmax=Math.max(hmax,ph+fh);
   body+=`<rect x="${x}" y="${top}" width="${W}" height="${ph}" rx="10" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 4"/>
   <text x="${x+34}" y="${top+26}" font-size="14" font-weight="700" fill="currentColor">${esc(pn.name)}</text>`+inner+fsvg;x+=W+G});
- const w=Math.max(x,560),h=top+hmax+50;
+ const LG=busLegend(S.panels),w=Math.max(x,560),nc=w>=1000?3:2,cw=(w-2*G)/nc,lgH=LG.length?34+Math.ceil(LG.length/nc)*20:0,h=top+hmax+50+lgH;
+ const lg=LG.length?`<text x="${G}" y="${top+hmax+40}" font-size="12" font-weight="700" fill="currentColor">Legenda colori dei bus</text>`+LG.map((l,i)=>{const cx=G+(i%nc)*cw,cy=top+hmax+58+Math.floor(i/nc)*20,mx=Math.floor((cw-50)/6.2);return`<line x1="${cx}" y1="${cy}" x2="${cx+30}" y2="${cy}" stroke="${l.c}" stroke-width="4"/><text x="${cx+38}" y="${cy+4}" font-size="11" fill="currentColor"><tspan font-weight="700">${esc(l.n)}</tspan>${esc((' · '+l.d).slice(0,Math.max(0,mx-l.n.length)))}</text>`}).join(''):'';
  return`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Inter,Arial,sans-serif" style="color:var(--ink)">
  <line x1="${G}" y1="34" x2="${w-G}" y2="34" stroke="#0b57b7" stroke-width="4"/><text x="${G}" y="24" font-size="13" font-weight="700" fill="#0b57b7">BACnet/IP · LAN di supervisione</text>
- ${drops}${body}<text x="${G}" y="${h-16}" font-size="11" fill="currentColor" opacity=".7">${esc(S.code)} · ${esc(S.name)} · B2A Smart BMS</text></svg>`}
+ ${drops}${body}${lg}<text x="${G}" y="${h-16}" font-size="11" fill="currentColor" opacity=".7">${esc(S.code)} · ${esc(S.name)} · B2A Smart BMS</text></svg>`}
 
 /* ---------- Immagine del dispositivo: foto caricata dall'utente oppure disegno realistico ---------- */
 const HOUS={Loytec:['#f4f5f6','#222','#0072bc'],Helvar:['#f4f4f4','#222','#f5a623'],Lunatone:['#f4f4f4','#222','#f5a623'],Sauter:['#eceeee','#222','#e3051b'],Teltonika:['#1e2a38','#e8eaed','#00a0e3'],JCI:['#2c3138','#e8eaed','#0b57b7'],Distech:['#f3f4f5','#2b2b2b','#e2231a'],Siemens:['#e6e9ea','#1f2a30','#009999'],Schneider:['#f6f7f6','#1f2a1f','#3dcd58'],Trend:['#ececec','#222','#d4141d'],Tridium:['#24272c','#f0f0f0','#e86a1a'],EasyIO:['#f5f5f7','#222','#7a3db8'],KNX:['#f4f5f4','#222','#2e9e44']};
@@ -701,14 +713,14 @@ function devSettings(id){const d=S.devices.find(x=>x.id===id);if(!d)return;
  <div class="grid"><label class="f">${LIB[d.model].net==='BACnet MS/TP'?'Indirizzo MS/TP (MAC)':LIB[d.model].net==='KNX TP'?'Indirizzo fisico KNX':'Indirizzo IP'}<input id="ds-a" value="${esc(d.addr)}"></label><label class="f">Larghezza L mm<input id="ds-w" type="number" min="10" step="0.1" value="${esc(d.wmm||'')}" placeholder="${devDim(d.model).w}"></label></div>
  <div class="grid"><label class="f">Altezza A mm<input id="ds-h" type="number" min="10" step="0.1" value="${esc(d.hmm||'')}" placeholder="${devDim(d.model).h}"></label><label class="f">Profondità P mm<input id="ds-dp" type="number" min="10" step="0.1" value="${esc(d.dmm||'')}" placeholder="${devDim(d.model).d}"></label></div>
  <p class="hint" style="margin:-4px 0 6px">Misure ${esc(d.model)}: ${devDim(d.model).w} x ${devDim(d.model).h} x ${devDim(d.model).d} mm · ${DSRC[devDim(d.model).src]}. Lascia vuoto per usarle, scrivi un valore per correggerle.</p>
- <div class="grid"><label class="f">Istanza BACnet<input id="ds-i" value="${esc(d.inst||'')}" placeholder="${esc(netInfo(d).inst)} (automatica)"></label><label class="f">Assorbimento VA<input id="ds-v" type="number" min="0" step="0.5" value="${d.va??''}" placeholder="${vaOf(d.model)+(d.exp||[]).reduce((s,c)=>s+vaOf(c),0)} (indicativo)"></label>${isSerGw(d)||+d.nport>1?`<label class="f">Porte seriali (bus in ingresso)<input id="ds-np" type="number" min="1" max="16" value="${nPorts(d)}"></label>`:''}</div>
+ <div class="grid"><label class="f">Istanza BACnet<input id="ds-i" value="${esc(d.inst||'')}" placeholder="${esc(netInfo(d).inst)} (automatica)"></label><label class="f">Assorbimento VA<input id="ds-v" type="number" min="0" step="0.5" value="${d.va??''}" placeholder="${vaOf(d.model)+(d.exp||[]).reduce((s,c)=>s+vaOf(c),0)} (indicativo)"></label>${isSerGw(d)||+d.nport>1?`<label class="f">Porte seriali (bus in ingresso)<input id="ds-np" type="number" min="1" max="${nPortsMax(d)}" value="${nPorts(d)}"></label>`:''}</div>
  <label class="f">Quadro<select id="ds-p">${S.panels.map(p=>`<option value="${p.id}"${p.id===d.panel?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  ${d.exp.length?`<div><span class="hint">Moduli:</span> ${d.exp.map((c,i)=>`<label class="row" style="display:inline-flex;margin-right:10px"><input type="checkbox" data-rm="${i}" style="width:20px;min-height:20px"> togli ${esc(c)}</label>`).join('')}</div>`:''}</div>
  <div class="df"><button class="btn warn" value="del">Elimina regolatore</button><button class="btn" value="ok">Salva</button></div></form>`;
  dlg.querySelector('form').onsubmit=ev=>{const v=ev.submitter&&ev.submitter.value;if(!v||v==='x')return;const $=q=>dlg.querySelector(q);
   if(v==='del'){commit(()=>{S.devices=S.devices.filter(x=>x.id!==id)});return}
   const rm=[...dlg.querySelectorAll('[data-rm]:checked')].map(x=>+x.dataset.rm);const nm=$('#ds-m').value;
-  commit(()=>{const D=S.devices.find(x=>x.id===id);D.name=$('#ds-n').value.trim()||D.name;D.addr=$('#ds-a').value.trim();D.panel=$('#ds-p').value;D.inst=$('#ds-i').value.trim();if($('#ds-np'))D.nport=Math.max(1,Math.min(16,+$('#ds-np').value||1));D.va=$('#ds-v').value===''?null:+$('#ds-v').value;D.wmm=$('#ds-w').value===''?null:+$('#ds-w').value;D.hmm=$('#ds-h').value===''?null:+$('#ds-h').value;D.dmm=$('#ds-dp').value===''?null:+$('#ds-dp').value;D.exp=D.exp.filter((c,i)=>!rm.includes(i));if(nm!==D.model){D.model=nm;D.exp=D.exp.filter(c=>canExp(nm,c));D.points.forEach(p=>delete p.pin)}})};
+  commit(()=>{const D=S.devices.find(x=>x.id===id);D.name=$('#ds-n').value.trim()||D.name;D.addr=$('#ds-a').value.trim();D.panel=$('#ds-p').value;D.inst=$('#ds-i').value.trim();if($('#ds-np'))D.nport=Math.max(1,Math.min(nPortsMax(D),+$('#ds-np').value||1));D.va=$('#ds-v').value===''?null:+$('#ds-v').value;D.wmm=$('#ds-w').value===''?null:+$('#ds-w').value;D.hmm=$('#ds-h').value===''?null:+$('#ds-h').value;D.dmm=$('#ds-dp').value===''?null:+$('#ds-dp').value;D.exp=D.exp.filter((c,i)=>!rm.includes(i));if(nm!==D.model){D.model=nm;D.exp=D.exp.filter(c=>canExp(nm,c));D.points.forEach(p=>delete p.pin)}})};
  dlg.showModal()}
 function termClick(did,lab){curDev=did;const d=dev();assign(d);const i=d.points.findIndex(p=>p._t.some(s=>s.lab===lab));
  if(i>=0){editPt(i);return}const t=terms(d).find(x=>x.lab===lab);if(!t)return;const ks=kindsFor(d,t.t);if(!ks.length){toast('Nessun tipo compatibile');return}
@@ -926,9 +938,9 @@ function belNote(p,s){const b=p.bel&&BEL[p.bel];if(!b)return'';
 const PER=16,COLW=23.75,X0=22;
 const clean=t=>String(t).replace(/[−–—]/g,'-').replace(/⊥/g,'0V').replace(/Ω/g,'ohm').replace(/…/g,'...').replace(/₂/g,'2').replace(/[^\x20-\xff]/g,'?');
 function B(){const it=[];const o={it,
- L:(a,b,c,e,w=.25,y='CAVI')=>it.push({k:'l',a:[a,b,c,e],w,y}),
+ L:(a,b,c,e,w=.25,y='CAVI',col)=>it.push({k:'l',a:[a,b,c,e],w,y,col}),
  D:(a,b,c,e,w=.2,y='SIMBOLI')=>{const L=Math.hypot(c-a,e-b),n=Math.max(1,Math.floor(L/1.6));for(let i=0;i<n;i+=2){const t0=i/n,t1=Math.min(1,(i+1)/n);it.push({k:'l',a:[a+(c-a)*t0,b+(e-b)*t0,a+(c-a)*t1,b+(e-b)*t1],w,y})}},
- R:(x,y,w,h,lw=.35,ly='SIMBOLI')=>it.push({k:'r',a:[x,y,w,h],w:lw,y:ly}),
+ R:(x,y,w,h,lw=.35,ly='SIMBOLI',col)=>it.push({k:'r',a:[x,y,w,h],w:lw,y:ly,col}),
  C:(x,y,r,ly='SIMBOLI')=>it.push({k:'c',a:[x,y,r],w:.3,y:ly}),
  T:(x,y,t,h=2.5,al='l',b=false,rot=0,ly='TESTI')=>it.push({k:'t',a:[x,y],t:clean(t),h:Math.max(h,1.5),al,b,rot,y:ly})};return o}
 /* cornice + cartiglio a striscia in basso */
@@ -987,8 +999,10 @@ const STRIPS=['X0','PE','X1','X2'],STRIPN={X0:'alimentazione',PE:'terra / scherm
 const isShielded=(p,s)=>!p.free&&!p.spare&&((s.t==='AI'&&s.x!=='FB')||s.t==='DI'||s.t==='PULSE');
 const tbDouble=pn=>!(pn&&pn.tbs==='1');
 /* X2 bus a 2 livelli : livello superiore I = ingresso del bus, inferiore U = uscita (stesso morsetto fisico) */
-const x2r=q=>q.io?'morsetti X2:'+Math.ceil(q.a/2)+'-'+Math.ceil(q.b/2)+' (I ingresso / U uscita)':'morsetti X2:'+q.a+'-'+q.b;
-const tName=(pn,st,n)=>st==='X2'&&tbDouble(pn)?st+':'+Math.ceil(n/2)+(n%2?'I':'U'):st+':'+n;
+const busSuf=t=>{t=String(t).toUpperCase();return /^(D\+|\+|M\+|DA\+|NET A|A\+?|TX\+)$/.test(t)?'+':/^(D-|-|M-|DA-|NET B|B-?|TX-)$/.test(t)?'-':/^(SH|SHD|S|SCH)/.test(t)?'S':/(GND|COM|REF|0V|C)/.test(t)?'C':t.slice(0,3)};
+const X2TAG={};
+const x2r=q=>q.io&&q.ln?'I'+q.ln+' / U'+q.ln+' ('+q.T.map(busSuf).join('')+')':'morsetti X2:'+q.a+'-'+q.b;
+const tName=(pn,st,n)=>{if(st==='X2'&&tbDouble(pn)){const t=(X2TAG[pn.id]||{})[n];if(t)return 'X2:'+t;return st+':'+Math.ceil(n/2)+(n%2?'I':'U')}return st+':'+n};
 const tLev=(pn,st,n)=>!tbDouble(pn)?'':st==='X2'?(n%2?'I ingresso':'U uscita'):(n%2?'superiore':'inferiore');
 function panelWiring(pn){let w=0,ka=0,bw=0;const map={},rows=[],ST={X0:0,PE:0,X1:0,X2:0},ds=S.devices.filter(d=>d.panel===pn.id);
  const put=(st,o)=>{const n=++ST[st];rows.push({st,n,...o});return n};
@@ -1000,13 +1014,13 @@ function panelWiring(pn){let w=0,ka=0,bw=0;const map={},rows=[],ST={X0:0,PE:0,X1
   let pe=null;if(roles.length&&isShielded(p,s))pe=put('PE',{inn:'barra PE',out:'schermo cavo '+cab+' ('+(p.tag||p.n)+')',cab,pt,d:'schermo collegato solo lato quadro',dev:d.name,src:null});
   map[d.id+'|'+s.lab]={nums,strs,pe,roles,cab,ka:K_,pt:p.n,dev:d.name}})));
  /* bus verso il campo o verso altri quadri */
- const buses=[],dbl=tbDouble(pn);
+ const buses=[],dbl=tbDouble(pn),tags=X2TAG[pn.id]={};let ln=0;
  /* o.devOut : ultimo dispositivo interno della catena (va al livello U) · o.inTxt : cavo in arrivo sul livello I */
- const bus=(dev,T,lab,out,o={})=>{bw++;const cab='B'+String(bw).padStart(2,'0'),cabI=o.inTxt?'B'+String(bw).padStart(2,'0')+'i':'',n0=ST.X2+1;
-  if(dbl){T.forEach(t=>{put('X2',{lv:'I',inn:dev.name+' '+lab+' '+t,out:o.inTxt?o.inTxt+' '+t:'inizio linea · ponte verso U',cab:cabI||'-',pt:lab,d:'bus · livello I = ingresso',dev:dev.name,src:dev.id});
+ const bus=(dev,T,lab,out,o={})=>{bw++;ln++;const LN=String(ln).padStart(2,'0'),cab='B'+String(bw).padStart(2,'0'),cabI=o.inTxt?'B'+String(bw).padStart(2,'0')+'i':'',n0=ST.X2+1;
+  if(dbl){T.forEach(t=>{tags[ST.X2+1]='I'+LN+busSuf(t);tags[ST.X2+2]='U'+LN+busSuf(t);put('X2',{lv:'I',inn:dev.name+' '+lab+' '+t,out:o.inTxt?o.inTxt+' '+t:'inizio linea · ponte verso U',cab:cabI||'-',pt:lab,d:'bus · livello I = ingresso',dev:dev.name,src:dev.id});
     put('X2',{lv:'U',inn:o.devOut?o.devOut.name+' '+lab+' '+t:'ponte dal livello I',out:out+' '+t,cab,pt:lab,d:'bus · livello U = uscita',dev:dev.name,src:o.devOut?o.devOut.id:null})})}
   else T.forEach(t=>put('X2',{inn:dev.name+' '+lab+' '+t,out:out+' '+t,cab,pt:lab,d:'cavo bus schermato',dev:dev.name,src:dev.id}));
-  buses.push({dev,T,lab,out,cab,a:n0,b:ST.X2,io:dbl,pn});[cab,cabI].filter(Boolean).forEach(c=>put('PE',{inn:'barra PE',out:'schermo cavo '+c+' ('+lab+')',cab:c,pt:lab,d:'schermo a PE solo lato quadro',dev:dev.name,src:null}))};
+  buses.push({dev,T,lab,out,cab,a:n0,b:ST.X2,io:dbl,pn,ln:dbl?LN:''});[cab,cabI].filter(Boolean).forEach(c=>put('PE',{inn:'barra PE',out:'schermo cavo '+c+' ('+lab+')',cab:c,pt:lab,d:'schermo a PE solo lato quadro',dev:dev.name,src:null}))};
  const ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP'),sup=ds.find(d=>LIB[d.model].r==='sup'||LIB[d.model].router);
  if(ms.length){const T=commOf(ms[0].model).t;if(!sup){const g=S.devices.find(d=>LIB[d.model].r==='sup');if(dbl)bus(ms[0],T,'MS/TP','verso quadro / dispositivo successivo',{inTxt:'da '+(g?g.name:'supervisore')+' / quadro precedente',devOut:ms[ms.length-1]});else{bus(ms[0],T,'MS/TP ingresso','da '+(g?g.name:'supervisore')+' / quadro precedente');bus(ms[ms.length-1],T,'MS/TP uscita','verso quadro / dispositivo successivo')}}else bus(ms[ms.length-1],T,'MS/TP uscita','verso quadro / dispositivo successivo')}
  else if(sup&&S.devices.some(d=>d.panel!==pn.id&&LIB[d.model]&&LIB[d.model].net==='BACnet MS/TP'))bus(sup,['+','-','COM','SH'],'MS/TP uscita (trunk FC)','verso i regolatori MS/TP degli altri quadri');
@@ -1189,7 +1203,7 @@ function drawBusDet(pn,gi,gn){const b=B();frame(b,'Collegamenti bus '+pn.name,'M
    y+=16+T.length*2.2+15}};
  const BU=panelWiring(pn).buses||[],x2=lab=>{const o=BU.find(q=>q.lab===lab);return o?{t:'X2 BUS · '+x2r(o),s:o.out+' · cavo '+o.cab}:null};
  const ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP');if(ms.length){const c=commOf(ms[0].model),sup=ds.find(d=>LIB[d.model].r==='sup'||LIB[d.model].router);
-  const sup2=sup||S.devices.find(d=>LIB[d.model].r==='sup'),xIO=BU.find(q=>q.lab==='MS/TP'),xi=xIO?{t:'X2 BUS · livello I (ingresso)',s:'morsetti X2:'+Math.ceil(xIO.a/2)+'I-'+Math.ceil(xIO.b/2)+'I · cavo '+xIO.cab+'i'}:x2('MS/TP ingresso'),xo=xIO?{t:'X2 BUS · livello U (uscita)',s:'morsetti X2:'+Math.ceil(xIO.a/2)+'U-'+Math.ceil(xIO.b/2)+'U · cavo '+xIO.cab}:x2('MS/TP uscita'),items=[...(sup2?[{t:(sup?'':'da ')+sup2.name,s:sup2.model+(sup?' · porta MS/TP':' · altro quadro')}]:[]),...(xi?[xi]:[]),...ms.map(d=>({t:netInfo(d).pos+') '+d.name,s:d.model+' · MAC '+d.addr})),...(xo?[xo]:[])];
+  const sup2=sup||S.devices.find(d=>LIB[d.model].r==='sup'),xIO=BU.find(q=>q.lab==='MS/TP'),xi=xIO?{t:'X2 BUS · I'+xIO.ln+' (ingresso)',s:'morsetti I'+xIO.ln+' '+xIO.T.map(busSuf).join(' ')+' · cavo '+xIO.cab+'i'}:x2('MS/TP ingresso'),xo=xIO?{t:'X2 BUS · U'+xIO.ln+' (uscita)',s:'morsetti U'+xIO.ln+' '+xIO.T.map(busSuf).join(' ')+' · cavo '+xIO.cab}:x2('MS/TP uscita'),items=[...(sup2?[{t:(sup?'':'da ')+sup2.name,s:sup2.model+(sup?' · porta MS/TP':' · altro quadro')}]:[]),...(xi?[xi]:[]),...ms.map(d=>({t:netInfo(d).pos+') '+d.name,s:d.model+' · MAC '+d.addr})),...(xo?[xo]:[])];
   chain(items,c.t,c.n+' · trunk '+netInfo(ms[0]).trunk+' · '+(S.baud||38400)+' bps',c.cab+' · max 1200 m · terminazione (EOL) solo sul primo e sull\'ultimo dispositivo della linea · il bus entra ed esce dal quadro sulla morsettiera X2',i=>i===0||i===items.length-1&&!xo)}
  else{const xs=BU.find(q=>/trunk FC/.test(q.lab));if(xs)chain([{t:xs.dev.name,s:xs.dev.model+' · porta MS/TP'},{t:'X2 BUS · '+x2r(xs),s:xs.out+' · cavo '+xs.cab}],xs.T,'Trunk MS/TP in uscita da '+xs.dev.name,'3x0,22 mm² (AWG 22) twistato schermato · max 1200 m · EOL sul supervisore e sull\'ultimo regolatore',i=>i===0)}
  BU.filter(q=>/^INT /.test(q.lab)).forEach(q=>{const mm_=q.lab.slice(4).match(/^(.*?)(?: P(\d+))?$/),pr=mm_[1],po=mm_[2]?+mm_[2]:0,IB=integBus(q.dev),B=IB.find(x=>x.pr===pr&&x.po===po&&x.pos==='campo');if(!B)return;const Q=IB.find(x=>x.pr===pr&&x.po===po&&x.pos==='quadro'),MAX=12,items=[{t:q.dev.name,s:q.dev.model+' · porta '+pr},...(Q?Q.list.slice(0,6).map(x=>({t:x.tag+' (quadro)',s:x.tipo.slice(0,20)+' · '+integAddrLbl(pr,x.addr)})):[]),{t:'X2 BUS · '+x2r(q),s:'cavo '+q.cab}];
@@ -1240,31 +1254,32 @@ function drawArch(pans,gi,gn,k,nk,tabSep){const b=B();frame(b,'Architettura di r
    b.T(dx+2,y+4.2,(ni.isMS?ni.pos+') ':'')+d.name.slice(0,22),2.1,'l',true);b.T(dx+2,y+8,(d.model+' · '+(ni.isMS?'MAC '+d.addr:d.addr)).slice(0,ch(1.1)),1.7);
    b.T(dx+2,y+11.6,ni.isKNX?('Bus KNX · '+(m.kpsu?'alimentatore '+m.kpsu+' mA':'ind. fisico '+d.addr)).slice(0,ch(1.05)):('Ist. '+ni.inst+(ni.isMS?' · '+(ni.baud/1000).toString().replace('.',',')+' kbps · EOL '+ni.eol:' · porta switch ____')).slice(0,ch(1.05)),1.6,'l',ni.eol==='ON');
    b.T(dx+2,y+15,(m.r==='gw'?(m.proto||'')+' · '+(m.ports||''):'Morsetti '+ni.term).slice(0,ch(1.05)),1.5);if(d.exp.length)b.T(dx+2,y+18.5,(d.exp.length+' espansioni su '+expBus(d.exp[0])).slice(0,ch(1.05)),1.5);const mid=y+5;y+=h+3.5;
-   if(d.exp.length){const y0=y-3.5,ms2=[];d.exp.forEach((c,i)=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(c+' · '+d.name+'.'+(i+1)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,ioTxt((LIB[c]||{}).io||{}).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});b.L(dx+4,y0,dx+4,ms2.at(-1),.3,'CAVI');ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.3,'CAVI'));y+=1.5}integBus(d).forEach(B=>{const rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),y0=y-3.5,ms2=[];
-    if(B.pos==='campo'){b.L(dx+4,y0,dx+4,y+1.6,.3,'CAVI');b.T(dx+6,y+1,(B.pr+(B.po?' porta '+B.po:'')+' · '+B.list.length+' disp. in campo, via '+(rs?'X2':'switch')+' (sotto)').slice(0,ch(1.05)),1.5,'l',true);fldP.push({B,ry:y+1.6,x0:dx+4});y+=4.5;return}
+   if(d.exp.length){const y0=y-3.5,ms2=[];d.exp.forEach((c,i)=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(c+' · '+d.name+'.'+(i+1)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,ioTxt((LIB[c]||{}).io||{}).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});b.L(dx+4,y0,dx+4,ms2.at(-1),.4,'CAVI',BUSC['Bus espansioni']);ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.4,'CAVI',BUSC['Bus espansioni']));y+=1.5}integBus(d).forEach(B=>{const rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),y0=y-3.5,ms2=[];
+    if(B.pos==='campo'){b.L(dx+4,y0,dx+4,y+1.6,.4,'CAVI',colOf(B.pr));b.T(dx+6,y+1,(B.pr+(B.po?' porta '+B.po:'')+' · '+B.list.length+' disp. in campo, via '+(rs?'X2':'switch')+' (sotto)').slice(0,ch(1.05)),1.5,'l',true);fldP.push({B,ry:y+1.6,x0:dx+4});y+=4.5;return}
     b.T(dx+6,y+1,(B.pr+' · '+(rs?T:'RJ-45')+' · '+B.list.length+' disp. '+posLbl(B)).slice(0,ch(1.05)),1.55,'l',true);y+=3;
     L.forEach(x=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(x.tag+' · '+integAddrLbl(B.pr,x.addr)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,(x.tipo+' · '+T+(x.eol?' · EOL 120 Ω':'')).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});
     if(B.list.length>MAX){b.T(dx+9,y+1.5,('+ altri '+(B.list.length-MAX)+' (Excel "Integrazioni")').slice(0,ch(1)),1.4);y+=3.5}
-    b.L(dx+4,y0,dx+4,ms2.at(-1),.3,'CAVI');ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.3,'CAVI'));b.T(dx+7,y+1.2,cabLbl(B).slice(0,ch(1.25)),1.3);y+=4});const sb=sbusOf(d.model),ss=busSens(d);if(sb&&ss.length){b.L(dx+4,y-3.5,dx+4,y+2.5,.3,'CAVI');b.T(dx+6,y+1,(sb.n+' ('+sb.t.join(' ')+'): '+ss.map(p=>p.tag||p.n).join(', ')).slice(0,ch(1)),1.5,'l',true);y+=4.5}return mid};
+    b.L(dx+4,y0,dx+4,ms2.at(-1),.4,'CAVI',colOf(B.pr));ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.4,'CAVI',colOf(B.pr)));b.T(dx+7,y+1.2,cabLbl(B).slice(0,ch(1.25)),1.3);y+=4});const sb=sbusOf(d.model),ss=busSens(d);if(sb&&ss.length){b.L(dx+4,y-3.5,dx+4,y+2.5,.4,'CAVI',sb.col);b.T(dx+6,y+1,(sb.n+' ('+sb.t.join(' ')+'): '+ss.map(p=>p.tag||p.n).join(', ')).slice(0,ch(1)),1.5,'l',true);y+=4.5}return mid};
   if(ip.length){const mids=ip.map(d=>box(d,x+10));b.L(x+5,32,x+5,mids[mids.length-1],.5,'MORSETTI');mids.forEach(mm=>b.L(x+5,mm,x+10,mm,.5,'MORSETTI'))}
   if(ms.length){const sup=ip.find(d=>LIB[d.model].r==='sup'||LIB[d.model].router);let y0=y-2;if(!sup){b.T(x+16,y+2,'Trunk MS/TP da '+(supAll?supAll.name:'supervisore'),1.7,'l',true);y+=5;y0=y-2}
-   const mids=ms.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.5);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.5));
+   const mids=ms.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.6,'CAVI',BUSC['BACnet MS/TP']);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.6,'CAVI',BUSC['BACnet MS/TP']));
    b.T(x+12,y+1.5,'Trunk '+netInfo(ms[0]).trunk+' · daisy-chain 1 -> '+ms.length+' · schermo a terra in un solo punto',1.5);y+=5}
-  if(kx.length){let y0=y-2;if(!ip.some(d=>LIB[d.model].kip||/KNX IP/.test(d.model))){b.T(x+16,y+2,'Linea KNX',1.7,'l',true);y+=5;y0=y-2}const mids=kx.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.5);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.5));
+  if(kx.length){let y0=y-2;if(!ip.some(d=>LIB[d.model].kip||/KNX IP/.test(d.model))){b.T(x+16,y+2,'Linea KNX',1.7,'l',true);y+=5;y0=y-2}const mids=kx.map(d=>box(d,x+16));b.L(x+12,y0,x+12,mids[mids.length-1],.6,'CAVI',BUSC.KNX);mids.forEach(mm=>b.L(x+12,mm,x+16,mm,.6,'CAVI',BUSC.KNX));
    const k=knxCalc(pn);b.T(x+12,y+1.5,'Linea KNX TP · '+kx.length+' disp. · carico '+k.load+' mA / alimentatori '+k.psu+' mA',1.5);y+=5}
   const yb=40+Math.max(y-38,24);b.R(x,40,pw,yb-40,.25,'CORNICE');
   /* integrazioni in campo : disegnate fuori dal quadro, sotto la cornice, attraverso X2 / switch */
   if(fldP.length){const f0=yb+6,rxs=fldP.map((F,k)=>x+pw+1.5+k*1.5),bw=pw-14;let yF=f0+7;
    b.T(x+3,f0+3.6,('IN CAMPO · fuori quadro '+pn.name).slice(0,Math.floor(pw/1.3)),1.9,'l',true);
    fldP.forEach((F,k)=>{const B=F.B,rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),rx=rxs[k],ms2=[];
-    b.L(F.x0,F.ry,rx,F.ry,.3,'CAVI');b.L(rx,F.ry,rx,yF+1.2,.3,'CAVI');b.L(rx,yF+1.2,x+4,yF+1.2,.3,'CAVI');
+    const cc=colOf(B.pr);b.L(F.x0,F.ry,rx,F.ry,.4,'CAVI',cc);b.L(rx,F.ry,rx,yF+1.2,.4,'CAVI',cc);b.L(rx,yF+1.2,x+4,yF+1.2,.4,'CAVI',cc);
     b.T(x+6,yF,(B.pr+(B.po?' · porta '+B.po:'')+' · '+T+' · '+B.list.length+' disp.').slice(0,Math.floor(bw/1.05)),1.55,'l',true);const yh=yF+1.2;yF+=3;
     L.forEach(t=>{b.R(x+7,yF,bw,7.5,.3,'MORSETTI');b.T(x+9,yF+3.2,(t.tag+' · '+integAddrLbl(B.pr,t.addr)+(t.dup?' ! INDIRIZZO DOPPIO':'')).slice(0,Math.floor(bw/1.2)),1.7,'l',true);b.T(x+9,yF+6.3,(t.tipo+' · '+T+(t.eol?' · EOL':'')).slice(0,Math.floor(bw/1)),1.4);ms2.push(yF+3.7);yF+=9});
     if(B.list.length>MAX){b.T(x+9,yF+1.5,'+ altri '+(B.list.length-MAX)+' (Excel "Integrazioni")',1.4);yF+=3.5}
-    b.L(x+4,yh,x+4,ms2.at(-1),.3,'CAVI');ms2.forEach(mm=>b.L(x+4,mm,x+7,mm,.3,'CAVI'));b.T(x+7,yF+1.2,cabLbl(B).slice(0,Math.floor(bw/1.25)),1.3);yF+=5});
+    b.L(x+4,yh,x+4,ms2.at(-1),.4,'CAVI',cc);ms2.forEach(mm=>b.L(x+4,mm,x+7,mm,.4,'CAVI',cc));b.T(x+7,yF+1.2,cabLbl(B).slice(0,Math.floor(bw/1.25)),1.3);yF+=5});
    const any=fldP.some(F=>F.B.P.rs),ys=fldP.map(F=>F.ry);b.R(x+pw-2.2,Math.min(...ys)-1.6,4.4,Math.max(...ys)-Math.min(...ys)+3.2,.3,'MORSETTI');b.T(x+pw,Math.min(...ys)-2.4,any?'X2':'SW',1.3,'c',true);
    b.R(x,f0,pw,yF-f0,.2,'CAVI');y=yF+2}
   ymax=Math.max(ymax,y)});
+ {const LG=busLegend(pans);if(LG.length){const ly0=ymax+6;b.T(20,ly0,'LEGENDA COLORI BUS',2,'l',true);LG.slice(0,15).forEach((l,i)=>{const cx=20+(i%5)*76,cy=ly0+4.5+Math.floor(i/5)*3.6;b.L(cx,cy-0.6,cx+7,cy-0.6,1.2,'CAVI',l.c);b.T(cx+8.5,cy,(l.n+' · '+l.d).slice(0,40),1.55,l.n.length>0?'l':'l',false)});ymax=ly0+4.5+Math.ceil(Math.min(LG.length,15)/5)*3.6}}
  if(tabSep){b.T(20,Math.max(ymax+8,150),'TABELLA DI COLLEGAMENTO: nel foglio successivo.',2.4,'l',true);return b.it}
  const ty=Math.max(ymax+10,150);archTable(b,pans,ty);
  return b.it}
@@ -1285,12 +1300,12 @@ function allSheets(ids){const sel=new Set(ids),all=ids.length===S.devices.length
  if(all&&daliGws().some(d=>(S.dali||{})[d.id]&&S.dali[d.id].length)){pages.push({t:'Configurazione DALI',make:(gi,gn)=>drawDali(gi,gn)});daliGws().filter(d=>(S.dali[d.id]||[]).length).forEach(d=>pages.push({d,t:'Schema DALI '+d.name,make:(gi,gn)=>drawDaliSch(d,gi,gn)}))}
  const gn=pages.length+1;return[{d:null,t:'Indice',items:applyTB(drawIndex(pages,gn))},...pages.map((p,i)=>({d:p.d||null,t:p.t,items:applyTB(p.make(i+2,gn))}))]}
 function toSVG(items,w=420,h=297){const e=esc;return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" style="background:#fff;color:#111" font-family="Arial,Helvetica,sans-serif">`+items.map(o=>{const a=o.a;
- if(o.k==='l')return`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="${o.y==='MORSETTI'?'#0b57b7':'#111'}" stroke-width="${Math.max(o.w,.2)}"/>`;
- if(o.k==='r')return`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${o.y==='MORSETTI'?'#0b57b7':'#111'}" stroke-width="${Math.max(o.w,.2)}"/>`;
+ if(o.k==='l')return`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="${o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')}" stroke-width="${Math.max(o.w,.2)}"/>`;
+ if(o.k==='r')return`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')}" stroke-width="${Math.max(o.w,.2)}"/>`;
  if(o.k==='c')return`<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="${o.y==='MORSETTI'?'#0b57b7':'none'}" stroke="#111" stroke-width="${Math.max(o.w,.2)}"/>`;
  return`<text x="${a[0]}" y="${a[1]}"${o.rot?` transform="rotate(-${o.rot} ${a[0]} ${a[1]})"`:''} font-size="${o.h*1.4}" text-anchor="${o.al==='c'?'middle':o.al==='r'?'end':'start'}" font-weight="${o.b?700:400}" fill="#111">${e(o.t)}</text>`}).join('')+'</svg>'}
 function toPDF(sheets){const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
- sheets.forEach((sh,i)=>{if(i)doc.addPage('a3','landscape');for(const o of sh.items){const a=o.a;doc.setDrawColor(o.y==='MORSETTI'?11:17,o.y==='MORSETTI'?87:17,o.y==='MORSETTI'?183:17);doc.setLineWidth(o.w||.25);
+ sheets.forEach((sh,i)=>{if(i)doc.addPage('a3','landscape');for(const o of sh.items){const a=o.a;if(o.col){const h=o.col.replace('#','');doc.setDrawColor(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16))}else doc.setDrawColor(o.y==='MORSETTI'?11:17,o.y==='MORSETTI'?87:17,o.y==='MORSETTI'?183:17);doc.setLineWidth(o.w||.25);
   if(o.k==='l')doc.line(a[0],a[1],a[2],a[3]);else if(o.k==='r')doc.rect(a[0],a[1],a[2],a[3]);else if(o.k==='c'){if(o.y==='MORSETTI'){doc.setFillColor(11,87,183);doc.circle(a[0],a[1],a[2],'FD')}else doc.circle(a[0],a[1],a[2])}
   else{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.h*4);doc.text(o.t.replace(/²/g,'2').replace(/³/g,'3'),a[0],a[1],o.rot?{angle:o.rot}:{align:o.al==='c'?'center':o.al==='r'?'right':'left'})}}});
  doc.setProperties({title:(S.code||'')+' '+(S.name||'')+' – schemi I/O',creator:'B2A Smart BMS'});return doc.output('arraybuffer')}
@@ -1410,7 +1425,7 @@ function panelItems(pn){const it=[],ds=S.devices.filter(d=>d.panel===pn.id);if(!
  Object.values(wr.map).filter(x=>x.ka).forEach(x=>it.push({k:x.ka,t:x.ka,s:x.dev+' '+x.pt,w:rt.w,h:rt.w<10?80:75,col:'#b4532a',rel:1}));
  const dbl=tbDouble(pn),lv=dbl?2:1,TC={X0:'#c62828',PE:'#2e9e44',X1:'#8a8f98',X2:'#f07c12'};
  STRIPS.forEach(st=>{const c=wr.count[st];if(!c)return;const nT=c+(st==='X1'?4:2),nb=Math.ceil(nT/lv);for(let i=0,k=1;i<nb;i+=60,k++){const n=Math.min(60,nb-i),f=i*lv+1,l=Math.min(nT,(i+n)*lv);
-  it.push({k:st+'-'+k,t:st+' '+STRIPT[st],s:'morsetti '+f+'-'+l+' · '+n+(dbl?' a 2 livelli':'')+' '+(st==='X0'?'4 mm²':'2,5 mm²'),w:Math.round(n*5.2+12),h:dbl?72:60,dp:dbl?66:50,col:TC[st],sub:n,subw:5.2,first:f,lv,tb:st})}});
+  it.push({k:st+'-'+k,pid:pn.id,t:st+' '+STRIPT[st],s:'morsetti '+f+'-'+l+' · '+n+(dbl?' a 2 livelli':'')+' '+(st==='X0'?'4 mm²':'2,5 mm²'),w:Math.round(n*5.2+12),h:dbl?72:60,dp:dbl?66:50,col:TC[st],sub:n,subw:5.2,first:f,lv,tb:st})}});
  return it}
 function ductAuto(pn){const wr=panelWiring(pn),nd=S.devices.filter(d=>d.panel===pn.id).length,cond=wr.rows.length*2+nd*6+20,area=cond*13.2/.5;return{cond,area}}
 let DAM=null;
@@ -1450,7 +1465,7 @@ function layoutBase(pn){const it=panelItems(pn),res=pn.res==null||pn.res===''?30
   D,dA,dNeed,dComp,dDoor,dShort:D<dNeed,floor,plinth,plA,ral,railY:r=>g.rails[r],itemH:x=>x.h}}
 function itemSVG(x,h){const narrow=x.w<60,fs=Math.min(16,Math.max(9,x.w/7));let s=`<rect width="${x.w}" height="${h}" rx="${x.w<10?1:4}" fill="#fff" stroke="${x.col}" stroke-width="${x.w<10?1.2:2.5}"/><rect width="${x.w}" height="${x.w<10?5:8}" rx="1" fill="${x.col}"/>`;
  if(x.sub){for(let i=1;i<x.sub;i++)s+=`<line x1="${6+i*x.subw}" y1="10" x2="${6+i*x.subw}" y2="${h-4}" stroke="#b8bec6" stroke-width=".6"/>`;
-  if(x.first)for(let i=0;i<x.sub;i++){const n=x.first+i*(x.lv||1),tx=x.lv>1?(x.tb==='X2'?Math.ceil(n/2)+'I/U':n+'/'+(n+1)):String(n),fz=tx.length>4?3.6:tx.length>2?4.2:4.8;s+=`<text transform="translate(${6+i*x.subw+x.subw/2+fz*.36},${h-4}) rotate(-90)" font-size="${fz}" font-weight="700" fill="#1d2430">${tx}</text>`}}
+  if(x.first)for(let i=0;i<x.sub;i++){const n=x.first+i*(x.lv||1),tx=x.lv>1?(x.tb==='X2'?String(((X2TAG[x.pid||(typeof pn!=='undefined'&&pn?pn.id:'')]||{})[n]||'').slice(1)||Math.ceil(n/2)):n+'/'+(n+1)):String(n),fz=tx.length>4?3.6:tx.length>2?4.2:4.8;s+=`<text transform="translate(${6+i*x.subw+x.subw/2+fz*.36},${h-4}) rotate(-90)" font-size="${fz}" font-weight="700" fill="#1d2430">${tx}</text>`}}
  if(x.rel)s+=`<circle cx="${x.w/2}" cy="14" r="${Math.min(2.2,x.w/4)}" fill="#e53935"/><text transform="translate(${x.w/2+3},${h/2+4}) rotate(-90)" text-anchor="middle" font-size="${Math.min(10,x.w*1.3)}" font-weight="700" fill="#1d2430">${esc(x.t)}</text>`;
  else if(narrow){const fz=Math.min(14,x.w*.55,(h-14)/(x.t.length*.62));s+=`<text transform="translate(${x.w/2+fz*.36},${h/2}) rotate(-90)" text-anchor="middle" font-size="${fz.toFixed(1)}" font-weight="700" fill="#1d2430">${esc(x.t)}</text>`}
  else s+=`<text x="${x.w/2}" y="${h/2-2}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#1d2430">${esc(x.t.slice(0,Math.floor(x.w/(fs*.6))))}</text><text x="${x.w/2}" y="${h/2+fs+2}" text-anchor="middle" font-size="${Math.max(8,fs-4)}" fill="#56606b">${esc(x.s.slice(0,Math.floor(x.w/((fs-4)*.58))))}</text>`+(h>=80&&!x.sub?`<text x="${x.w/2}" y="${h-6}" text-anchor="middle" font-size="${x.w>110?9:7.5}" fill="#56606b">${x.dp?fmm(x.w)+'×'+fmm(x.h)+'×'+fmm(x.dp):x.w} mm</text>`:'');
@@ -1678,7 +1693,7 @@ function drawFront(pn,gi,gn){const b=B(),L=layoutOf(pn);frame(b,'Interno quadro 
  for(let r=0;r<L.rows;r++){const y=L.railY(r);b.R(X(L.x0),Y(y-17.5),L.u*k,35*k,.3,'SIMBOLI');b.T(X(L.x0)-1,Y(y)+.8,'G'+(r+1),1.8,'r',true)}
  b.R(X(L.x0),Y(L.H-L.m-4),Math.min(L.u,300)*k,10*k,.3,'SIMBOLI');b.T(X(L.x0)+Math.min(L.u,300)*k+1.5,Y(L.H-L.m+2),'barra PE',1.5);
  L.items.forEach(x=>{const p=L.pos[x.k];if(!p)return;const h=L.itemH(x),x0=X(L.x0+p.x),y0=Y(L.railY(p.r)-h/2),w=x.w*k,hh=h*k;b.R(x0,y0,w,hh,.4,'MORSETTI');
-  if(x.sub)for(let i=1;i<x.sub;i++)b.L(x0+(6+i*x.subw)*k,y0+1.5,x0+(6+i*x.subw)*k,y0+hh-.8,.08,'MORSETTI');if(x.first)for(let i=0;i<x.sub;i++){const n=x.first+i*(x.lv||1),f=Math.min(1.1,x.subw*k*.45);b.T(x0+(6+i*x.subw+x.subw/2)*k+f*.4,y0+hh-.7,x.lv>1?(x.tb==='X2'?Math.ceil(n/2)+'I/U':n+'/'+(n+1)):String(n),f,'l',false,90)}
+  if(x.sub)for(let i=1;i<x.sub;i++)b.L(x0+(6+i*x.subw)*k,y0+1.5,x0+(6+i*x.subw)*k,y0+hh-.8,.08,'MORSETTI');if(x.first)for(let i=0;i<x.sub;i++){const n=x.first+i*(x.lv||1),f=Math.min(1.1,x.subw*k*.45);b.T(x0+(6+i*x.subw+x.subw/2)*k+f*.4,y0+hh-.7,x.lv>1?(x.tb==='X2'?String(((X2TAG[x.pid||(typeof pn!=='undefined'&&pn?pn.id:'')]||{})[n]||'').slice(1)||Math.ceil(n/2)):n+'/'+(n+1)):String(n),f,'l',false,90)}
   if(w<11)b.T(x0+w/2+.55,y0+hh/2,x.t.slice(0,Math.floor(hh/1.1)),Math.min(1.5,Math.max(1,w*.9)),'c',true,90);else{const f=Math.min(2.2,Math.max(1.5,w/9));b.T(x0+w/2,y0+hh/2-.6,x.t.slice(0,Math.floor(w/(f*.62))),f,'c',true);b.T(x0+w/2,y0+hh/2+f+.4,x.s.slice(0,Math.floor(w/1)),1.5,'c')}});
  b.T(X(L.W/2),Y(L.H)+4,L.W+' mm',1.8,'c');b.T(X(L.W)+3,Y(L.H/2),L.H+' mm · P '+L.D+' mm',1.8,'c',false,90);
  const tx=275;b.T(tx,30,'DIMENSIONAMENTO',3,'l',true);
