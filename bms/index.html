@@ -124,7 +124,7 @@ textarea{min-height:110px}
 </style>
 <div class="wrap"><aside id="lib" aria-label="Libreria componenti"><div class="lh"><div class="row" style="justify-content:space-between"><h2>Libreria</h2><button class="btn sec sm" id="libx" aria-label="Riduci o apri la libreria">◀</button></div>
 <input id="libq" type="search" placeholder="Cerca codice o descrizione (es. IOM, ECY, NR24)" autocomplete="off"><p id="libhint"></p></div><div id="libl"></div></aside>
-<main id="app"><p class="hint">Caricamento del progetto…</p></main></div>
+<main id="app"><p class="hint">Caricamento del progetto…</p></main><p class="legal" style="max-width:1100px;margin:18px auto 10px;padding:0 16px;font-size:11px;line-height:1.45;opacity:.65">Johnson Controls, Metasys, Facility Explorer, Distech Controls, ECLYPSE, Siemens, Schneider Electric, Honeywell, Trend, Tridium, Niagara, EasyIO, KNX e gli altri nomi di prodotti e marchi citati appartengono ai rispettivi proprietari e servono solo a indicare la compatibilità dei dispositivi. B2A Smart BMS è un software indipendente di B2A High Technology Automation, non affiliato né approvato da questi produttori. I disegni dei dispositivi sono illustrazioni indicative; le foto reali sono caricate dall'utente, che ne è responsabile. Dati tecnici da verificare sempre sulle schede ufficiali.</p></div>
 
 <style>
 .ctl-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
@@ -616,7 +616,7 @@ const cabLbl=B=>B.pos==='quadro'?(B.P.rs?(B.linea?'stessa linea del bus in campo
 const integAddrLbl=(pr,a)=>/Modbus RTU/.test(pr)?'ID '+a:/MS\/TP/.test(pr)?'MAC '+a:/N2/.test(pr)?'N2 '+a:/M-Bus/.test(pr)?'M-Bus '+a:pr==='KNX'?'KNX '+a:/DALI/.test(pr)?'DALI '+a:/Lon/.test(pr)?'nodo '+a:'IP '+a;
 function vRete(){return`<section class="card"><div class="ctl-head"><div><h2 class="lead">Architettura di rete</h2><p class="hint">Generata dai quadri e dai regolatori inseriti nella scheda Quadro.</p></div><button class="btn sec" data-a="svg">Scarica SVG</button></div><div class="arch" id="arch">${archSVG()}</div></section>`}
 
-function archPic(c,x,y,w,h){const us=symUse('m:'+c);if(us)return symSVGof(us).replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${h}" `);const ph=(S.photos||{})[c];if(ph&&/^data:image\/(jpeg|png|webp);base64,/.test(ph))return`<image href="${ph}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+function archPic(c,x,y,w,h){const us=symUse('m:'+c);if(us)return symSVGof(us).replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${h}" `);const ph=photoOf(c);if(ph)return`<image href="${ph}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
  return devSVG(c).replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" `)}
 function archSVG(){const W=320,G=30,top=70;let x=G,body='',hmax=0,drops='';
  const supAll=S.devices.find(d=>LIB[d.model].r==='sup');
@@ -686,10 +686,14 @@ function devSVG(c){const m=LIB[c]||{io:{},b:'Altro',r:'ctl'},[bg,fg,ac]=m.r==='g
  <text x="10" y="${tot?55:47}" font-family="Arial" font-size="7" fill="${fg}" opacity=".75">${esc((m.b==='GW'?'':(BN[m.b]||m.b))+' · '+(m.net||''))}</text>
  ${[0,1,2].map(i=>`<circle cx="${W-14-i*7}" cy="${tot?42:34}" r="2.2" fill="${['#2ecc71','#f1c40f','#2ecc71'][i]}"/>`).join('')}
  ${ip?`<rect x="${W-40}" y="${tot?50:44}" width="13" height="10" rx="1" fill="#555"/><rect x="${W-24}" y="${tot?50:44}" width="13" height="10" rx="1" fill="#555"/>`:`<rect x="${W-30}" y="${tot?52:46}" width="18" height="7" rx="1" fill="#2e7d32"/>`}</svg>`}
-function devPic(c){const us=symUse('m:'+c);if(us)return symSVGof(us,'usym');const ph=(S.photos||{})[c];return ph&&/^data:image\/(jpeg|png|webp);base64,/.test(ph)?`<img src="${ph}" alt="Foto ${esc(c)}">`:devSVG(c)}
+/* foto reali caricate dall'utente: valgono per tutti i progetti (memoria del dispositivo) e viaggiano col file progetto */
+function gph(){if(!window.__gph){try{window.__gph=JSON.parse(localStorage.getItem('b2a-bms-foto')||'{}')||{}}catch(e){window.__gph={}}}return window.__gph}
+function saveGph(){try{localStorage.setItem('b2a-bms-foto',JSON.stringify(gph()));return true}catch(e){toast('Memoria foto piena: elimina qualche foto');return false}}
+function photoOf(c){const p=(S.photos||{})[c]||gph()[c];return p&&/^data:image\/(jpeg|png|webp);base64,/.test(p)?p:null}
+function devPic(c){const us=symUse('m:'+c);if(us)return symSVGof(us,'usym');const ph=photoOf(c);return ph?`<img src="${ph}" alt="Foto ${esc(c)}">`:devSVG(c)}
 function photoUpload(model,file){if(!file||!/^image\//.test(file.type)){toast('Scegli un file immagine');return}const img=new Image(),url=URL.createObjectURL(file);
  img.onload=()=>{const k=Math.min(1,360/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
-  const data=cv.toDataURL('image/jpeg',.82);commit(()=>{S.photos=S.photos||{};S.photos[model]=data});toast('Foto di '+model+' salvata: vale per tutti i '+model+' del progetto')};
+  const data=cv.toDataURL('image/jpeg',.82);gph()[model]=data;saveGph();commit(()=>{S.photos=S.photos||{};S.photos[model]=data});toast('Foto di '+model+' salvata: vale per tutti i '+model+', in questo e negli altri progetti')};
  img.onerror=()=>toast('Immagine non leggibile');img.src=url}
 const TCOL=t=>/^(UI|BI|DI|UIO)$/.test(t)?'in':/^(AO|UO|CO|DUO)$/.test(t)?'ao':'bo';
 const TNAME={UIO:'Ingresso/uscita universale',UI:'Ingresso universale',BI:'Ingresso digitale',DI:'Ingresso digitale',AO:'Uscita analogica',UO:'Uscita universale',CO:'Uscita configurabile',DUO:'Uscita digitale/universale',BO:'Uscita digitale',DO:'Uscita digitale',RO:'Uscita a relè'};
@@ -701,7 +705,7 @@ function vQuadro(){if(!S.panels.length)S.panels.push({id:uid(),name:'QE-1'});
  ${ds.length?'<p class="hint">Tocca l\'immagine o il modello di un regolatore per aprire i suoi I/O.</p>':'<p class="hint">Quadro vuoto: tocca un regolatore nella libreria a sinistra per inserirlo qui.</p>'}</section>${ds.length?vFront(pn):''}
  ${ds.map(d=>{const m=LIB[d.model],a=assign(d),own={};d.points.forEach((p,i)=>p._t.forEach(s=>{if(s.lab)own[s.lab]={p,i,s}}));
   const groups=[...new Set(a.T.map(t=>t.mod))];const sel=d.id===curDev,op=qOpen.has(d.id),spl=new Set(op?spareOf(d).filter(o=>!o.p.free).map(o=>o.s.lab):[]);
-  return`<section class="card dcard${sel?' sel':''}"><div class="dhead"><div class="dpic"><button class="qpic" data-a="qio" data-id="${d.id}" title="Mostra / nascondi I/O">${devPic(d.model)}</button><label class="phbtn">${(S.photos||{})[d.model]?'Cambia foto':'Carica foto reale'}<input type="file" accept="image/*" data-a="photo" data-model="${esc(d.model)}" hidden></label>${(S.photos||{})[d.model]?`<button class="phbtn" data-a="delphoto" data-id="${esc(d.model)}">Usa disegno</button>`:''}</div><div style="flex:1 1 200px"><h3>${esc(d.name)}</h3><button class="qmod" data-a="qio" data-id="${d.id}">${esc(d.model)}${d.exp.length?' + '+d.exp.length+' moduli':''}</button><span class="hint">${esc(m.net)} · ${esc(m.net==='BACnet MS/TP'?'MAC '+d.addr:d.addr)}</span>${a.T.length?`<button class="btn ${op?'sec':''} sm qbtn" data-a="qio" data-id="${d.id}">${op?'Nascondi I/O ▴':'Mostra I/O ▾'} · ${Object.keys(own).length}/${a.T.length} usati</button>`:''}</div>
+  return`<section class="card dcard${sel?' sel':''}"><div class="dhead"><div class="dpic"><button class="qpic" data-a="qio" data-id="${d.id}" title="Mostra / nascondi I/O">${devPic(d.model)}</button><label class="phbtn">${photoOf(d.model)?'Cambia foto':'Carica foto reale'}<input type="file" accept="image/*" data-a="photo" data-model="${esc(d.model)}" hidden></label>${photoOf(d.model)?`<button class="phbtn" data-a="delphoto" data-id="${esc(d.model)}">Usa disegno</button>`:''}</div><div style="flex:1 1 200px"><h3>${esc(d.name)}</h3><button class="qmod" data-a="qio" data-id="${d.id}">${esc(d.model)}${d.exp.length?' + '+d.exp.length+' moduli':''}</button><span class="hint">${esc(m.net)} · ${esc(m.net==='BACnet MS/TP'?'MAC '+d.addr:d.addr)}</span>${a.T.length?`<button class="btn ${op?'sec':''} sm qbtn" data-a="qio" data-id="${d.id}">${op?'Nascondi I/O ▴':'Mostra I/O ▾'} · ${Object.keys(own).length}/${a.T.length} usati</button>`:''}</div>
    <div class="row" style="align-self:flex-start">${sel?'<span class="tag">Selezionato</span>':`<button class="btn sec sm" data-a="pickdev" data-id="${d.id}">Seleziona</button>`}<button class="btn sec sm" data-a="devset" data-id="${d.id}">Impostazioni</button><button class="btn sec sm" data-a="tplq" data-id="${d.id}">+ Da modello</button></div></div>
    ${!op&&groups.length?'':groups.length?groups.map(g=>`<div class="mhead">${esc(g===d.model?d.model+' · a bordo':'Modulo '+g)}</div><div class="tb">${a.T.filter(t=>t.mod===g).map(t=>{const o=own[t.lab];
      return`<button class="term ${TCOL(t.t)}${o?' used':''}${!o&&spl.has(t.lab)?' spr':''}" data-a="term" data-dev="${d.id}" data-lab="${esc(t.lab)}" title="${esc(TNAME[t.t]||t.t)}"><b>${esc(g===d.model?t.lab:t.lab.slice(g.length+1))}</b><span>${o?esc(o.p.n+(o.s.x&&o.p._t.length>1?'-'+o.s.x:'')):(spl.has(t.lab)?'riserva cablata':'libero')}</span>${o?`<i>${esc((o.p.tag?o.p.tag+' · ':'')+kindLabel(o.p).split(' · ')[0])}</i>`:''}</button>`}).join('')}</div>`).join(''):m.r==='knx'?`<p class="hint"><b>${m.kpsu?'Alimentatore bus KNX '+m.kpsu+' mA':'Dispositivo KNX'}</b> · ${esc(m.d)}${d.addr?' · '+(m.net==='KNX TP'?'indirizzo fisico ':'indirizzo IP ')+esc(d.addr):''}</p>`:(m.r==='gw'?`<p class="hint"><b>${esc(m.proto||'')}</b> · porte ${esc(m.ports||'')}. Dispositivo di rete senza I/O: compare in architettura, alimentazione e distinta materiali.</p>`:'<p class="hint">Nessun I/O a bordo: aggiungi moduli dalla libreria con questo regolatore selezionato.</p>')}
@@ -941,7 +945,8 @@ function B(){const it=[];const o={it,
  D:(a,b,c,e,w=.2,y='SIMBOLI')=>{const L=Math.hypot(c-a,e-b),n=Math.max(1,Math.floor(L/1.6));for(let i=0;i<n;i+=2){const t0=i/n,t1=Math.min(1,(i+1)/n);it.push({k:'l',a:[a+(c-a)*t0,b+(e-b)*t0,a+(c-a)*t1,b+(e-b)*t1],w,y})}},
  R:(x,y,w,h,lw=.35,ly='SIMBOLI',col)=>it.push({k:'r',a:[x,y,w,h],w:lw,y:ly,col}),
  C:(x,y,r,ly='SIMBOLI')=>it.push({k:'c',a:[x,y,r],w:.3,y:ly}),
- T:(x,y,t,h=2.5,al='l',b=false,rot=0,ly='TESTI')=>it.push({k:'t',a:[x,y],t:clean(t),h:Math.max(h,1.5),al,b,rot,y:ly})};return o}
+ T:(x,y,t,h=2.5,al='l',b=false,rot=0,ly='TESTI')=>it.push({k:'t',a:[x,y],t:clean(t),h:Math.max(h,1.5),al,b,rot,y:ly}),
+ I:(x,y,w,h,src)=>{if(src&&w>1&&h>1)it.push({k:'i',a:[x,y,w,h],src,y:'SIMBOLI'})}};return o}
 /* cornice + cartiglio a striscia in basso */
 const today=()=>new Date().toLocaleDateString('it-IT');
 function revList(){const R=Array.isArray(S.revs)&&S.revs.length?S.revs:[{r:S.rev==null?'0':String(S.rev),data:S.date||today(),desc:'Prima emissione',da:S.drawer||'',rich:'',appr:''}];return R}
@@ -1253,8 +1258,8 @@ function drawArch(pans,gi,gn,k,nk,tabSep){const b=B();frame(b,'Architettura di r
  const n=pans.length,gap=8,pw=Math.min(120,(380-(n-1)*gap)/n),supAll=S.devices.find(d=>LIB[d.model].r==='sup');let ymax=0;
  pans.forEach((pn,i)=>{const x=20+i*(pw+gap),ds=S.devices.filter(d=>d.panel===pn.id),ip=ds.filter(d=>!/^(BACnet MS\/TP|KNX TP)$/.test(LIB[d.model].net)),ms=ds.filter(d=>LIB[d.model].net==='BACnet MS/TP'),kx=ds.filter(d=>LIB[d.model].net==='KNX TP');
   let y=50;const fldP=[];b.T(x+9,46,pn.name,2.6,'l',true);
-  const box=(d,dx)=>{const m=LIB[d.model],ni=netInfo(d),h=16+(d.exp.length?3.6:0),wd=x+pw-3-dx,ch=c=>Math.floor(wd/c);b.R(dx,y,wd,h,m.r==='sup'?.7:.4,'MORSETTI');
-   b.T(dx+2,y+4.2,(ni.isMS?ni.pos+') ':'')+d.name.slice(0,22),2.1,'l',true);b.T(dx+2,y+8,(d.model+' · '+(ni.isMS?'MAC '+d.addr:d.addr)).slice(0,ch(1.1)),1.7);
+  const box=(d,dx)=>{const m=LIB[d.model],ni=netInfo(d),h=16+(d.exp.length?3.6:0),wd=x+pw-3-dx,ph=wd>50?photoOf(d.model):null,ch=c=>Math.floor((wd-(ph?16:0))/c);b.R(dx,y,wd,h,m.r==='sup'?.7:.4,'MORSETTI');if(ph)b.I(dx+wd-15.5,y+.8,15,h-1.6,ph);
+   b.T(dx+2,y+4.2,((ni.isMS?ni.pos+') ':'')+d.name).slice(0,Math.min(24,ch(1.25))),2.1,'l',true);b.T(dx+2,y+8,(d.model+' · '+(ni.isMS?'MAC '+d.addr:d.addr)).slice(0,ch(1.1)),1.7);
    b.T(dx+2,y+11.6,ni.isKNX?('Bus KNX · '+(m.kpsu?'alimentatore '+m.kpsu+' mA':'ind. fisico '+d.addr)).slice(0,ch(1.05)):('Ist. '+ni.inst+(ni.isMS?' · '+(ni.baud/1000).toString().replace('.',',')+' kbps · EOL '+ni.eol:' · porta switch ____')).slice(0,ch(1.05)),1.6,'l',ni.eol==='ON');
    b.T(dx+2,y+15,(m.r==='gw'?(m.proto||'')+' · '+(m.ports||''):'Morsetti '+ni.term).slice(0,ch(1.05)),1.5);if(d.exp.length)b.T(dx+2,y+18.5,(d.exp.length+' espansioni su '+expBus(d.exp[0])).slice(0,ch(1.05)),1.5);const mid=y+5;y+=h+3.5;
    if(d.exp.length){const y0=y-3.5,ms2=[];d.exp.forEach((c,i)=>{b.R(dx+7,y,wd-7,7.5,.3,'MORSETTI');b.T(dx+9,y+3.2,(c+' · '+d.name+'.'+(i+1)).slice(0,ch(1.2)),1.7,'l',true);b.T(dx+9,y+6.3,ioTxt((LIB[c]||{}).io||{}).slice(0,ch(1)),1.4);ms2.push(y+3.7);y+=9});b.L(dx+4,y0,dx+4,ms2.at(-1),.4,'CAVI',BUSC['Bus espansioni']);ms2.forEach(mm=>b.L(dx+4,mm,dx+7,mm,.4,'CAVI',BUSC['Bus espansioni']));y+=1.5}integBus(d).forEach(B=>{const rs=!!B.P.rs,T=rs?(B.P.T||[]).join(' '):'RJ-45',MAX=8,L=B.list.slice(0,MAX),y0=y-3.5,ms2=[];
@@ -1306,10 +1311,12 @@ function toSVG(items,w=420,h=297){const e=esc;return`<svg xmlns="http://www.w3.o
  if(o.k==='l')return`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="${o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')}" stroke-width="${Math.max(o.w,.2)}"/>`;
  if(o.k==='r')return`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${o.col||(o.y==='MORSETTI'?'#0b57b7':'#111')}" stroke-width="${Math.max(o.w,.2)}"/>`;
  if(o.k==='c')return`<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="${o.y==='MORSETTI'?'#0b57b7':'none'}" stroke="#111" stroke-width="${Math.max(o.w,.2)}"/>`;
+ if(o.k==='i')return`<image href="${o.src}" x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" preserveAspectRatio="xMidYMid meet"/>`;
  return`<text x="${a[0]}" y="${a[1]}"${o.rot?` transform="rotate(-${o.rot} ${a[0]} ${a[1]})"`:''} font-size="${o.h*1.4}" text-anchor="${o.al==='c'?'middle':o.al==='r'?'end':'start'}" font-weight="${o.b?700:400}" fill="#111">${e(o.t)}</text>`}).join('')+'</svg>'}
 function toPDF(sheets){const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
  sheets.forEach((sh,i)=>{if(i)doc.addPage('a3','landscape');for(const o of sh.items){const a=o.a;if(o.col){const h=o.col.replace('#','');doc.setDrawColor(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16))}else doc.setDrawColor(o.y==='MORSETTI'?11:17,o.y==='MORSETTI'?87:17,o.y==='MORSETTI'?183:17);doc.setLineWidth(o.w||.25);
-  if(o.k==='l')doc.line(a[0],a[1],a[2],a[3]);else if(o.k==='r')doc.rect(a[0],a[1],a[2],a[3]);else if(o.k==='c'){if(o.y==='MORSETTI'){doc.setFillColor(11,87,183);doc.circle(a[0],a[1],a[2],'FD')}else doc.circle(a[0],a[1],a[2])}
+  if(o.k==='i'){try{const fm=/^data:image\/png/.test(o.src)?'PNG':'JPEG',pr=doc.getImageProperties(o.src),k=Math.min(a[2]/pr.width,a[3]/pr.height),w=pr.width*k,h=pr.height*k;doc.addImage(o.src,fm,a[0]+(a[2]-w)/2,a[1]+(a[3]-h)/2,w,h)}catch(e){}}
+  else if(o.k==='l')doc.line(a[0],a[1],a[2],a[3]);else if(o.k==='r')doc.rect(a[0],a[1],a[2],a[3]);else if(o.k==='c'){if(o.y==='MORSETTI'){doc.setFillColor(11,87,183);doc.circle(a[0],a[1],a[2],'FD')}else doc.circle(a[0],a[1],a[2])}
   else{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.h*4);doc.text(o.t.replace(/²/g,'2').replace(/³/g,'3'),a[0],a[1],o.rot?{angle:o.rot}:{align:o.al==='c'?'center':o.al==='r'?'right':'left'})}}});
  doc.setProperties({title:(S.code||'')+' '+(S.name||'')+' – schemi I/O',creator:'B2A Smart BMS'});return doc.output('arraybuffer')}
 function toDXF(sheets){const o=[];const P=(...v)=>{for(let i=0;i<v.length;i+=2)o.push(v[i],v[i+1])};
@@ -1323,7 +1330,7 @@ function toDXF(sheets){const o=[];const P=(...v)=>{for(let i=0;i<v.length;i+=2)o
  sheets.forEach((sh,i)=>{const ox=i*440,Y=y=>297-y,X=x=>ox+x;for(const e of sh.items){const a=e.a,ly=e.y||'0';
   if(e.k==='l')P(0,'LINE',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',11,f(X(a[2])),21,f(Y(a[3])),31,'0.0');
   else if(e.k==='r'){const [x,y,w,h]=a;[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].forEach(q=>P(0,'LINE',8,ly,10,f(X(q[0])),20,f(Y(q[1])),30,'0.0',11,f(X(q[2])),21,f(Y(q[3])),31,'0.0'))}
-  else if(e.k==='c')P(0,'CIRCLE',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',40,f(a[2]));
+  else if(e.k==='i');else if(e.k==='c')P(0,'CIRCLE',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',40,f(a[2]));
   else{const al=e.al==='c'?1:e.al==='r'?2:0;P(0,'TEXT',8,ly,10,f(X(a[0])),20,f(Y(a[1])),30,'0.0',40,f(e.h),1,enc(e.t),...(e.rot?[50,e.rot]:[]),7,'STANDARD');if(al)P(72,al,11,f(X(a[0])),21,f(Y(a[1])),31,'0.0')}}});
  P(0,'ENDSEC',0,'EOF');const str=o.join('\r\n')+'\r\n',u=new Uint8Array(str.length);for(let i=0;i<str.length;i++)u[i]=str.charCodeAt(i)&255;return u}
 let schSel='all';
@@ -1422,8 +1429,8 @@ function panelItems(pn){const it=[],ds=S.devices.filter(d=>d.panel===pn.id);if(!
  if(kx.psu)it.push({k:'QF1',t:'QF1',s:'MCB alim. KNX',w:18,h:80,col:'#5b6573'});
  if(c.reg.length)it.push(c.psu?{k:'G1',t:'G1',s:'alim. 24 V= '+c.tr+' W',w:psW(c.tr),h:95,col:'#3d4a5c'}:{k:'TR1',t:'TR1',s:'trasf. '+c.tr+' VA',w:trW(c.tr),h:95,col:'#3d4a5c'});
  const nF=c.reg.length?1+c.reg.length+(c.nAct?1:0)+(c.nRel?1:0)+(c.nTx?1:0):0;if(nF)it.push({k:'FU',t:'FU0-F'+(nF-1),s:nF+' portafusibili',w:Math.round(nF*8.2+10),h:70,col:'#7a5b2e',sub:nF,subw:8.2});
- ds.forEach(d=>{const m=LIB[d.model];const dd=devDim(d.model);it.push({k:d.id,t:d.name,s:d.model,w:+d.wmm||dd.w,h:+d.hmm||dd.h,dp:+d.dmm||dd.d,src:d.hmm||d.dmm||d.wmm?'utente':dd.src,col:m.r==='knx'?'#2e9e44':(HOUS[m.b]||['','','#0b57b7'])[2],dev:1});
-  (d.exp||[]).forEach((x,i)=>{const xd=devDim(x);it.push({k:d.id+'#'+i,t:x,s:'modulo '+d.name,w:xd.w,h:xd.h,dp:xd.d,src:xd.src,col:(HOUS[(LIB[x]||{}).b]||['','','#6b7a90'])[2],dev:1})})});
+ ds.forEach(d=>{const m=LIB[d.model];const dd=devDim(d.model);it.push({k:d.id,mdl:d.model,t:d.name,s:d.model,w:+d.wmm||dd.w,h:+d.hmm||dd.h,dp:+d.dmm||dd.d,src:d.hmm||d.dmm||d.wmm?'utente':dd.src,col:m.r==='knx'?'#2e9e44':(HOUS[m.b]||['','','#0b57b7'])[2],dev:1});
+  (d.exp||[]).forEach((x,i)=>{const xd=devDim(x);it.push({k:d.id+'#'+i,mdl:x,t:x,s:'modulo '+d.name,w:xd.w,h:xd.h,dp:xd.d,src:xd.src,col:(HOUS[(LIB[x]||{}).b]||['','','#6b7a90'])[2],dev:1})})});
  if(c.L230&&c.L230.length){const n=c.L230.length;it.push({k:'FL',t:'FL1-FL'+n,s:n+' portafusibili 230 V~',w:Math.round(n*8.2+10),h:70,col:'#8d4b00',sub:n,subw:8.2})}
  Object.values(wr.map).filter(x=>x.ka).forEach(x=>it.push({k:x.ka,t:x.ka,s:x.dev+' '+x.pt,w:rt.w,h:rt.w<10?80:75,col:'#b4532a',rel:1}));
  const dbl=tbDouble(pn),lv=dbl?2:1,TC={X0:'#c62828',PE:'#2e9e44',X1:'#8a8f98',X2:'#f07c12'};
@@ -1466,7 +1473,9 @@ function layoutBase(pn){const it=panelItems(pn),res=pn.res==null||pn.res===''?30
  const floor=g.H>=1400,plA=g.H>=1800?100:0,plinth=pn.pl==null||pn.pl==='auto'?plA:+pn.pl,ral=pn.ral||'RAL 7035';
  return{...g,m,dh,dv,dhA,dvA,da,Z,pitch,pNeed,pShort,hMax,clr,rail,res,items:it,pos:pk.pos,over:pk.over,need,cap,occ,auto,free:cap-need,ok:!pk.over.length&&occ<=100/(1+res/100)+.5,ducts,
   D,dA,dNeed,dComp,dDoor,dShort:D<dNeed,floor,plinth,plA,ral,railY:r=>g.rails[r],itemH:x=>x.h}}
-function itemSVG(x,h){const narrow=x.w<60,fs=Math.min(16,Math.max(9,x.w/7));let s=`<rect width="${x.w}" height="${h}" rx="${x.w<10?1:4}" fill="#fff" stroke="${x.col}" stroke-width="${x.w<10?1.2:2.5}"/><rect width="${x.w}" height="${x.w<10?5:8}" rx="1" fill="${x.col}"/>`;
+function itemSVG(x,h){const ph=x.mdl&&!x.sub&&!x.rel&&x.w>=24?photoOf(x.mdl):null;
+ if(ph){const fs=Math.min(13,Math.max(8,x.w/9)),bh=fs*2.6;return`<rect width="${x.w}" height="${h}" rx="3" fill="#fff" stroke="${x.col}" stroke-width="2"/><image href="${ph}" x="2" y="2" width="${x.w-4}" height="${h-bh-3}" preserveAspectRatio="xMidYMid meet"/><rect x="1" y="${h-bh}" width="${x.w-2}" height="${bh-1}" fill="${x.col}" opacity=".92"/><text x="${x.w/2}" y="${h-bh+fs+1}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${esc(x.t.slice(0,Math.floor(x.w/(fs*.6))))}</text><text x="${x.w/2}" y="${h-3}" text-anchor="middle" font-size="${Math.max(7,fs-3)}" fill="#fff" opacity=".9">${esc(x.s.slice(0,Math.floor(x.w/((fs-3)*.58))))}</text><title>${esc(x.t+' · '+x.s+' · L '+fmm(x.w)+' × A '+fmm(x.h)+(x.dp?' × P '+fmm(x.dp):'')+' mm · foto reale')}</title>`}
+ const narrow=x.w<60,fs=Math.min(16,Math.max(9,x.w/7));let s=`<rect width="${x.w}" height="${h}" rx="${x.w<10?1:4}" fill="#fff" stroke="${x.col}" stroke-width="${x.w<10?1.2:2.5}"/><rect width="${x.w}" height="${x.w<10?5:8}" rx="1" fill="${x.col}"/>`;
  if(x.sub){for(let i=1;i<x.sub;i++)s+=`<line x1="${6+i*x.subw}" y1="10" x2="${6+i*x.subw}" y2="${h-4}" stroke="#b8bec6" stroke-width=".6"/>`;
   if(x.first)for(let i=0;i<x.sub;i++){const n=x.first+i*(x.lv||1),tx=x.lv>1?(x.tb==='X2'?String(((X2TAG[x.pid||(typeof pn!=='undefined'&&pn?pn.id:'')]||{})[n]||'').slice(1)||Math.ceil(n/2)):n+'/'+(n+1)):String(n),fz=tx.length>4?3.6:tx.length>2?4.2:4.8;s+=`<text transform="translate(${6+i*x.subw+x.subw/2+fz*.36},${h-4}) rotate(-90)" font-size="${fz}" font-weight="700" fill="#1d2430">${tx}</text>`}}
  if(x.rel)s+=`<circle cx="${x.w/2}" cy="14" r="${Math.min(2.2,x.w/4)}" fill="#e53935"/><text transform="translate(${x.w/2+3},${h/2+4}) rotate(-90)" text-anchor="middle" font-size="${Math.min(10,x.w*1.3)}" font-weight="700" fill="#1d2430">${esc(x.t)}</text>`;
@@ -1697,7 +1706,8 @@ function drawFront(pn,gi,gn){const b=B(),L=layoutOf(pn);frame(b,'Interno quadro 
  b.R(X(L.x0),Y(L.H-L.m-4),Math.min(L.u,300)*k,10*k,.3,'SIMBOLI');b.T(X(L.x0)+Math.min(L.u,300)*k+1.5,Y(L.H-L.m+2),'barra PE',1.5);
  L.items.forEach(x=>{const p=L.pos[x.k];if(!p)return;const h=L.itemH(x),x0=X(L.x0+p.x),y0=Y(L.railY(p.r)-h/2),w=x.w*k,hh=h*k;b.R(x0,y0,w,hh,.4,'MORSETTI');
   if(x.sub)for(let i=1;i<x.sub;i++)b.L(x0+(6+i*x.subw)*k,y0+1.5,x0+(6+i*x.subw)*k,y0+hh-.8,.08,'MORSETTI');if(x.first)for(let i=0;i<x.sub;i++){const n=x.first+i*(x.lv||1),f=Math.min(1.1,x.subw*k*.45);b.T(x0+(6+i*x.subw+x.subw/2)*k+f*.4,y0+hh-.7,x.lv>1?(x.tb==='X2'?String(((X2TAG[x.pid||(typeof pn!=='undefined'&&pn?pn.id:'')]||{})[n]||'').slice(1)||Math.ceil(n/2)):n+'/'+(n+1)):String(n),f,'l',false,90)}
-  if(w<11)b.T(x0+w/2+.55,y0+hh/2,x.t.slice(0,Math.floor(hh/1.1)),Math.min(1.5,Math.max(1,w*.9)),'c',true,90);else{const f=Math.min(2.2,Math.max(1.5,w/9));b.T(x0+w/2,y0+hh/2-.6,x.t.slice(0,Math.floor(w/(f*.62))),f,'c',true);b.T(x0+w/2,y0+hh/2+f+.4,x.s.slice(0,Math.floor(w/1)),1.5,'c')}});
+  const ph=x.mdl&&!x.sub&&!x.rel&&w>=6?photoOf(x.mdl):null;if(ph){b.I(x0+.3,y0+.3,w-.6,hh*.68,ph);const f=Math.min(1.8,Math.max(1.2,w/10));b.T(x0+w/2,y0+hh*.68+f+.6,x.t.slice(0,Math.floor(w/(f*.62))),f,'c',true);b.T(x0+w/2,y0+hh-.6,x.s.slice(0,Math.floor(w/.95)),1.3,'c')}
+  else if(w<11)b.T(x0+w/2+.55,y0+hh/2,x.t.slice(0,Math.floor(hh/1.1)),Math.min(1.5,Math.max(1,w*.9)),'c',true,90);else{const f=Math.min(2.2,Math.max(1.5,w/9));b.T(x0+w/2,y0+hh/2-.6,x.t.slice(0,Math.floor(w/(f*.62))),f,'c',true);b.T(x0+w/2,y0+hh/2+f+.4,x.s.slice(0,Math.floor(w/1)),1.5,'c')}});
  b.T(X(L.W/2),Y(L.H)+4,L.W+' mm',1.8,'c');b.T(X(L.W)+3,Y(L.H/2),L.H+' mm · P '+L.D+' mm',1.8,'c',false,90);
  const tx=275;b.T(tx,30,'DIMENSIONAMENTO',3,'l',true);
  [['Carpenteria (L x A)',L.W+' x '+L.H+' mm'+(L.auto?' (suggerita)':'')],['Guide DIN 35 mm',L.rows+' x '+Math.round(L.u)+' mm, passo '+L.pitch+' mm'],['Profondità / zoccolo',L.D+' mm / '+(L.plinth?L.plinth+' mm':'nessuno')],['Colore',L.ral],['Canaline',[...new Set(L.ducts.filter(d=>d.w&&d.h).map(d=>(d.v?d.w:d.h)+'x60'))].join(', ')||'nessuna'],['Spazio occupato',Math.round(L.need)+' mm ('+L.occ.toFixed(0)+' %)'],['Riserva richiesta / libero',L.res+' % / '+Math.max(0,Math.round(L.free))+' mm'],['Relè di appoggio',L.items.filter(x=>x.rel).length+' · '+(RELT[pn.relt||'std']||RELT.std).l]].forEach(([a,v],i)=>{b.T(tx,37+i*3.9,a,1.7);b.T(400,37+i*3.9,v.slice(0,62),1.7,'r',true)});
@@ -1820,7 +1830,7 @@ function symSVGof(s,cls){if(!s)return'';const pad=Math.max(s.w,s.h)*.06+1;return
 /* cartiglio importato applicato ai fogli */
 function applyTB(items){const meta=items.find(o=>o.k==='meta'),rest=items.filter(o=>o.k!=='meta');const tb=S.tb;if(!tb||!meta)return rest;
  const zone=tb.full?(+tb.zone||60):tb.h,s=Math.min(1,(277-zone)/255),dx=(400-400*s)/2,T=(x,y)=>[10+dx+(x-10)*s,10+(y-10)*s];
- const out=rest.filter(o=>!o.fr).map(o=>{const a=o.a;if(s===1)return o;if(o.k==='l'){const p=T(a[0],a[1]),q=T(a[2],a[3]);return{...o,a:[...p,...q]}}if(o.k==='r'){const p=T(a[0],a[1]);return{...o,a:[...p,a[2]*s,a[3]*s]}}if(o.k==='c'){const p=T(a[0],a[1]);return{...o,a:[...p,a[2]*s]}}const p=T(a[0],a[1]);return{...o,a:p,h:Math.max(1.2,o.h*s)}});
+ const out=rest.filter(o=>!o.fr).map(o=>{const a=o.a;if(s===1)return o;if(o.k==='l'){const p=T(a[0],a[1]),q=T(a[2],a[3]);return{...o,a:[...p,...q]}}if(o.k==='r'||o.k==='i'){const p=T(a[0],a[1]);return{...o,a:[...p,a[2]*s,a[3]*s]}}if(o.k==='c'){const p=T(a[0],a[1]);return{...o,a:[...p,a[2]*s]}}const p=T(a[0],a[1]);return{...o,a:p,h:Math.max(1.2,o.h*s)}});
  const V={title:meta.title,sub:meta.sub||'',sheet:meta.gi+' / '+meta.gn,sheetn:String(meta.gi),sheets:String(meta.gn),name:S.name||'',client:S.client||'',site:S.site||'',code:S.code||'',panel:meta.pn||'',date:S.date||today(),rev:String(revCur().r),revdate:revCur().data||'',revdesc:revCur().desc||'',revby:revCur().da||'',revreq:revCur().rich||'',revappr:revCur().appr||'',stato:stato(),drawer:S.drawer||''};
  const TK={TITOLO:'title',SOTTOTITOLO:'sub',FOGLIO:'sheet',FOGLI:'sheets',PROGETTO:'name',CLIENTE:'client',SITO:'site',COMMESSA:'code',QUADRO:'panel',DATA:'date',REV:'rev',REVISIONE:'rev',DISEGNATORE:'drawer',DATAREV:'revdate',DESCREV:'revdesc',ESEGUITO:'revby',STATO:'stato',RICHIESTO:'revreq',APPROVATO:'revappr'};
  const ox=tb.full?0:410-tb.w,oy=tb.full?0:287-tb.h;if(!tb.full)out.push({k:'r',a:[10,10,400,277],w:.6,y:'CORNICE'});
@@ -1830,7 +1840,7 @@ function toVSDX(sheets){const z=new JSZip(),IN=25.4,f=v=>(+v).toFixed(4),X=v=>f(
  const LAY=['CORNICE','MORSETTI','CAVI','SIMBOLI','TESTI'],LC={CORNICE:'#000000',MORSETTI:'#0B57B7',CAVI:'#000000',SIMBOLI:'#000000',TESTI:'#000000'},C=(n,v,u)=>`<Cell N="${n}" V="${v}"${u?` U="${u}"`:''}/>`;
  const names=new Set();const pg=sheets.map((sh,i)=>{let nm=((i+1)+' '+sh.t).replace(/[\\\/:*?"<>|\[\]]/g,' ').replace(/\s+/g,' ').slice(0,60).trim();while(names.has(nm))nm+='_';names.add(nm);let id=1;const S_=[];
   const base=(px,py,w,h,lx,ly,y)=>C('PinX',f(px))+C('PinY',f(py))+C('Width',f(w))+C('Height',f(h))+C('LocPinX',f(lx))+C('LocPinY',f(ly))+C('LayerMember',String(Math.max(0,LAY.indexOf(y))));
-  for(const o of sh.items){const a=o.a,lw=C('LineWeight',f((o.w||.25)/IN))+C('LineColor',o.y==='MORSETTI'?'#0B57B7':'#000000')+C('LinePattern','1');
+  for(const o of sh.items){if(o.k==='i')continue;const a=o.a,lw=C('LineWeight',f((o.w||.25)/IN))+C('LineColor',o.y==='MORSETTI'?'#0B57B7':'#000000')+C('LinePattern','1');
    if(o.k==='l'){const x1=a[0]/IN,y1=(297-a[1])/IN,x2=a[2]/IN,y2=(297-a[3])/IN,mx=Math.min(x1,x2),my=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);
     S_.push(`<Shape ID="${id++}" Type="Shape">${base(mx+w/2,my+h/2,w,h,w/2,h/2,o.y)}${lw}<Section N="Geometry" IX="0">${C('NoFill','1')}${C('NoLine','0')}${C('NoShow','0')}<Row T="MoveTo" IX="1">${C('X',f(x1-mx))}${C('Y',f(y1-my))}</Row><Row T="LineTo" IX="2">${C('X',f(x2-mx))}${C('Y',f(y2-my))}</Row></Section></Shape>`)}
    else if(o.k==='r'){const w=a[2]/IN,h=a[3]/IN,x=a[0]/IN,y=(297-a[1]-a[3])/IN;
@@ -2185,7 +2195,7 @@ app.addEventListener('click',e=>{const du=e.target.closest('[data-duct]');if(du)
  if(a==='relay'){commit(()=>{delete S.panels.find(p=>p.id===id).lay});toast('Componenti riordinati');return}
  if(a==='qio'){if(qOpen.has(id))qOpen.delete(id);else qOpen.add(id);curDev=id;render();return}
  if(a==='devset'){devSettings(id);return}
- if(a==='delphoto'){commit(()=>{delete S.photos[id]});return}
+ if(a==='delphoto'){delete gph()[id];saveGph();commit(()=>{if(S.photos)delete S.photos[id]});return}
  if(a==='tplq'){curDev=id;tplDlg();return}
  if(a==='addpt')editPt(null);else if(a==='edit')editPt(i);else if(a==='tpl')tplDlg();
  else if(a==='up'&&i>0)commit(()=>{const p=dev().points;[p[i-1],p[i]]=[p[i],p[i-1]]});
