@@ -553,7 +553,7 @@ function vProg(){const ex=S.sample?`<p class="sample">Progetto di esempio precar
  <label class="f">Tipo<select id="cm-r">${opts([['ctl','Regolatore'],['sup','Supervisore'],['exp','Modulo di espansione'],['gw','Router / gateway'],['knx','Dispositivo KNX (guida DIN)']])}</select></label><label class="f">Rete<select id="cm-n">${opts(['BACnet MS/TP','BACnet/IP','Modbus RTU','Modbus TCP','LonWorks','KNX TP','KNXnet/IP','M-Bus','Ethernet','Bus moduli'])}</select></label>
  <label class="f">Descrizione<input id="cm-d" placeholder="es. Terminale fan coil 16 punti"></label><label class="f">Max moduli di espansione<input id="cm-x" type="number" min="0" max="32" value="0"></label>
  <label class="f">Alimentazione<select id="cm-al">${opts(['24 V~','24 V=','230 V~','PoE','senza alimentazione propria'])}</select></label><label class="f">Assorbimento VA<input id="cm-va" type="number" min="0" max="500" step="0.5" placeholder="es. 15"></label>
- <label class="f">Larghezza L mm<input id="cm-dw" type="number" min="0" max="2000" step="0.1" placeholder="es. 190"></label><label class="f">Altezza A mm<input id="cm-dh" type="number" min="0" max="2000" step="0.1" placeholder="es. 150"></label><label class="f">Profondità P mm<input id="cm-dd" type="number" min="0" max="1000" step="0.1" placeholder="es. 55"></label><label class="f">Moduli DIN (se modulare)<input id="cm-te" type="number" min="0" max="40" placeholder="es. 4"></label></div>
+ <label class="f">Larghezza L mm<input id="cm-dw" type="number" min="0" max="2000" step="0.1" placeholder="es. 190"></label><label class="f">Altezza A mm<input id="cm-dh" type="number" min="0" max="2000" step="0.1" placeholder="es. 150"></label><label class="f">Profondità P mm<input id="cm-dd" type="number" min="0" max="1000" step="0.1" placeholder="es. 55"></label><label class="f">Moduli DIN (se modulare)<input id="cm-te" type="number" min="0" max="40" placeholder="es. 4"></label><label class="f">Software di programmazione<input id="cm-sw" placeholder="es. Carel c.factory"></label></div>
  <p class="hint" style="margin:10px 0 4px">Ingressi e uscite a bordo</p>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(80px,1fr))">${TT.map(t=>`<label class="f">${t}<input id="cm-${t}" type="number" min="0" max="64" value="0"></label>`).join('')}</div>
  <div class="row" style="margin-top:12px"><button class="btn" data-a="addcustom">Salva componente</button><span class="hint">Se il codice esiste già tra i tuoi componenti, viene aggiornato.</span></div></section>
@@ -997,6 +997,38 @@ function devPrev(c){const m=LIB[c];if(!m)return'';const W=640,H=318,dx=196,dy=10
   g+=pvT(20,y+4,'Moduli di espansione',{s:9.5,b:1,c:bc})+pvT(20,y+18,(m.acc.join(', ')+(m.max?' · max '+m.max:'')).slice(0,30),{s:9,c:bc})}
  g+=pvT(20,H-10,'Schema indicativo: morsetti, sezioni e lunghezze vanno verificati sulla scheda tecnica del costruttore.',{s:9,c:PV.G});
  return pvSvg(W,H,g,'Collegamenti '+c)}
+
+/* ---------- Software di programmazione / configurazione per famiglia ---------- */
+function swOf(c){const m=LIB[c];if(!m)return null;if(m.custom)return m.sw?[m.sw,'inserito da te']:null;const g=m.grp||'',b=m.b;
+ if(m.r==='knx'||b==='KNX')return['ETS 6 (Engineering Tool Software, KNX Association)','parametri, indirizzi fisici e di gruppo'];
+ if(b==='JCI'){if(g==='Metasys SNC')return['SCT (System Configuration Tool) + CCT (Controller Configuration Tool)','SCT per il motore di rete Metasys, CCT per la logica dei punti a bordo'];
+  if(g==='Metasys supervisori')return['SCT (System Configuration Tool)','database del motore di rete; supervisione con Metasys UI'];
+  if(/^(CG|CV|FEC|FAC|IOM|XPM)/.test(g))return['CCT (Controller Configuration Tool)','logica, punti e messa in servizio; accesso in campo anche con MAP (Mobile Access Portal)'];
+  if(/Facility Explorer supervisori/.test(g))return['Niagara 4 Workbench (FX Workbench)','stazione Niagara, driver e grafiche'];
+  if(/^FX-PC/.test(g))return['FX-PCT (Facility Explorer Programmable Controller Tool)','logica e messa in servizio dei controllori FX-PC']}
+ if(b==='Distech'){if(/^ECL \(/.test(g))return['EC-gfxProgram + strumento LNS (rete LonWorks)','logica grafica; binding e indirizzi con lo strumento LNS'];
+  if(/ECB|ECx/.test(g))return['EC-gfxProgram (da EC-Net 4 / Niagara 4 Workbench)','logica grafica dei controllori ECB e dei loro moduli'];
+  return['EC-gfxProgram (da EC-Net 4 / Niagara 4 Workbench) + interfaccia web ECLYPSE','logica grafica; rete, indirizzi e moduli dall\'interfaccia web del controllore']}
+ if(b==='Siemens')return['ABT Site (Desigo Automation Building Tool)','engineering e messa in servizio Desigo PXC e TX-I/O'];
+ if(b==='Schneider')return['EcoStruxure Building Operation WorkStation','programmi Script e Function Block; messa in servizio dei controllori SpaceLogic anche con eCommission'];
+ if(b==='Trend')return['IQSET (System Engineering Tool) + IP Tool','strategia dei controllori IQ4/IQ5 e indirizzi di rete'];
+ if(b==='Tridium')return['Niagara 4 Workbench','stazione JACE, driver, logica e grafiche'];
+ if(b==='EasyIO'){if(/^FS-/.test(c))return['Niagara 4 Workbench','i controllori FS sono basati su Niagara'];if(/^Neo|Neo /.test(g))return['EasyIO Programming Tools + IO Manager','IO Manager gestisce la configurazione dei moduli Neo (CM e SM)'];return['EasyIO CPT Tools','logica e grafiche dei controllori FG/FW/FC/FD']}
+ if(b==='Sauter')return['SAUTER CASE Suite','engineering e programmazione modulo 6'];
+ if(b==='Honeywell')return['Niagara 4 Workbench (strumento di programmazione CIPer Model 30)','logica, I/O ed espansioni'];
+ if(b==='ABB')return['CXpro HD (ABB Cylon)','programmazione delle strategie FBXi, CBXi e moduli FLX'];
+ if(b==='Delta')return['Delta Controls enteliWEB / enteliVIEW (GCL+)','verificare la versione di software richiesta per O3-DIN con il distributore Delta'];
+ if(b==='Loytec')return m.dali?['LOYTEC L-DALI Configurator','canali DALI, gruppi e scene; integrazione BACnet']:['LOYTEC Configurator (L-INX / L-IOB)','logica con L-STUDIO o L-LOGICAD'];
+ if(b==='Helvar')return['Helvar Designer','progetto DALI, gruppi e scenari'];
+ if(b==='Lunatone')return['Lunatone DALI Cockpit · interfaccia web','indirizzamento e configurazione DALI'];
+ if(b==='Seneca')return['Seneca Easy Setup 2 + Seneca Discovery Device · web server','configurazione gateway Modbus TCP ↔ RTU'];
+ if(b==='Moxa'){if(/EDS-208A|EDS-308/.test(c))return null;return /MGate/.test(c)?['Moxa MGate Manager · interfaccia web','mappatura Modbus e parametri seriali']:['Interfaccia web dello switch','VLAN, ring e porte']}
+ if(/Intesis/.test(b))return['Intesis MAPS','mappatura dei segnali tra i protocolli'];
+ if(/FieldServer/.test(b))return['FS-GUI (web) · MSA Grid','configurazione del gateway multiprotocollo'];
+ if(/Contemporary/.test(b))return['Interfaccia web del router','routing BACnet IP ↔ MS/TP'];
+ if(b==='Teltonika')return['WebUI del router · Teltonika RMS','VPN e accesso remoto'];
+ if(b==='Sauter'||m.r==='gw')return['Interfaccia web o software del costruttore','vedi manuale del dispositivo'];
+ return null}
 function libItems(){const out=[];for(const [c,m] of Object.entries(LIB)){if(m.grp==='Non trovato')continue;out.push({k:'lib',c,b:m.dali&&m.r==='gw'?'DALI':m.r==='gw'?'GW':BN[m.b]?m.b:'Altro',f:m.custom?'Personalizzati':m.r==='gw'?m.b+' · '+m.grp.replace(/^Gateway |^Router /,''):m.grp,o:m.r==='exp'?1:0,d:m.d,io:m.r==='gw'?(m.proto||'rete'):ioTxt(m.io)})}
  for(const [c,m] of Object.entries(BEL))out.push({k:'bel',c,b:'Belimo',o:2,f:(m.u==='v'?'Attuatori valvole':'Attuatori serrande')+(m.c==='on3'?' · On/Off – 3 punti':m.c==='ma'?' · 4-20 mA':' · 0-10 V'),d:m.d,io:m.c==='on3'?'24 V~ 1-2-3':'24 V~ 1-2-3-5'});
  for(const [c,m] of Object.entries(SEN))out.push({k:'sen',c,b:m.b,o:3,f:m.f,d:m.d,io:K[m.k].s.length?slots({k:m.k}).map(x=>x.t).join('+'):'BUS'});
@@ -1041,6 +1073,7 @@ function libDetail(k,c){const d=S.devices.length?dev():null;
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div class="stat"><small>Tipo</small><b>${ROLE[m.r]}</b></div><div class="stat"><small>Rete</small><b>${esc(m.net)}</b></div><div class="stat"><small>Punti a bordo</small><b>${tot}</b></div>${m.max?`<div class="stat"><small>Max moduli</small><b>${m.max}</b></div>`:''}${m.r==='knx'?`<div class="stat"><small>${m.kpsu?'Corrente erogata':'Assorbimento bus'}</small><b>${m.kpsu||m.ma||0} mA</b></div>`:''}<div class="stat"><small>Ingombro DIN</small><b>${devW(c)} mm${m.te?' · '+m.te+' moduli':''}</b></div></div>
   <div>${TT.filter(t=>m.io[t]).map(t=>`<span class="chip">${m.io[t]} ${t}</span>`).join('')||'<span class="hint">Nessun I/O a bordo</span>'}</div>
   ${acc.length?`<p class="hint">${m.r==='exp'?'Si collega a: ':'Accetta i moduli: '}${esc(acc.join(', '))}</p>`:''}
+  ${(sw=>sw?`<div class="msg o" style="margin:10px 0"><b>Software di programmazione:</b> ${esc(sw[0])}<br><span class="hint">${esc(sw[1])}</span></div>`:'')(swOf(c))}
   <p class="hint" style="margin:10px 0 4px">Anteprima di collegamento</p>${devPrev(c)}`;
   if(m.r==='exp')acts=d&&canExp(d.model,c)?`<button class="btn" value="addexp">Aggiungi a ${esc(d.name)}</button>`:`<p class="hint">${d?esc(d.name+' ('+d.model+') non accetta questo modulo.'):'Crea prima un regolatore.'}</p>`;
   else acts=S.panels.length?`<label class="f" style="flex:1 1 200px">Quadro<select id="ldq">${S.panels.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><button class="btn" value="adddev">Aggiungi al quadro</button>`:'<p class="hint">Crea prima un quadro nello Step 0.</p>'}
@@ -2419,11 +2452,11 @@ app.addEventListener('click',e=>{const du=e.target.closest('[data-duct]');if(du)
  else if(a==='xlsx')xlsx();
  else if(a==='pdf')exportSch('pdf');else if(a==='dxf')exportSch('dxf');else if(a==='vsdx')exportSch('vsdx');
  else if(a==='delcustom'){delete gcust()[id];saveGcust();commit(()=>{if(S.custom)delete S.custom[id]})}
- else if(a==='editcustom'){const m={...gcust(),...(S.custom||{})}[id];if(!m)return;const g=k=>document.getElementById('cm-'+k);const sv=(k,v)=>{if(g(k))g(k).value=v??''};sv('c',id);sv('b',m.b);sv('mk',m.mk);sv('r',m.r);sv('n',m.net);sv('d',m.d);sv('x',m.max||0);sv('al',m.al||'24 V~');sv('va',m.va);sv('dw',m.dw);sv('dh',m.dh);sv('dd',m.dd);sv('te',m.te);TT.forEach(t=>sv(t,(m.io||{})[t]||0));g('c').scrollIntoView({behavior:'smooth',block:'center'});g('c').focus()}
+ else if(a==='editcustom'){const m={...gcust(),...(S.custom||{})}[id];if(!m)return;const g=k=>document.getElementById('cm-'+k);const sv=(k,v)=>{if(g(k))g(k).value=v??''};sv('c',id);sv('b',m.b);sv('mk',m.mk);sv('r',m.r);sv('n',m.net);sv('d',m.d);sv('x',m.max||0);sv('al',m.al||'24 V~');sv('va',m.va);sv('dw',m.dw);sv('dh',m.dh);sv('dd',m.dd);sv('te',m.te);sv('sw',m.sw);TT.forEach(t=>sv(t,(m.io||{})[t]||0));g('c').scrollIntoView({behavior:'smooth',block:'center'});g('c').focus()}
  else if(a==='gocustom'){view='prog';render();setTimeout(()=>{const e=document.getElementById('cm-c');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.focus()}},80)}
  else if(a==='addcustom'){const g=k=>document.getElementById('cm-'+k);const c=g('c').value.trim();if(!c){toast('Inserisci il codice modello');g('c').focus();return}if(BASE.has(c)){toast('Questo modello è già in libreria: scegli un codice diverso');return}
   const io={};TT.forEach(t=>{const v=+g(t).value;if(v>0)io[t]=v});const r=g('r').value,b=g('b').value,mk=g('mk').value.trim(),nm=x=>+g(x).value>0?+g(x).value:undefined;
-  const m={b,mk:b==='Altro'?mk:'',grp:'personalizzati',r,net:r==='exp'?'Bus moduli':r==='knx'?'KNX TP':g('n').value,io,d:(g('d').value.trim()||c)+(b==='Altro'&&mk?' · '+mk:''),max:+g('x').value||0,fam:'custom-'+b,al:g('al').value,va:nm('va'),dw:nm('dw'),dh:nm('dh'),dd:nm('dd'),te:nm('te')};
+  const m={b,mk:b==='Altro'?mk:'',grp:'personalizzati',r,net:r==='exp'?'Bus moduli':r==='knx'?'KNX TP':g('n').value,io,d:(g('d').value.trim()||c)+(b==='Altro'&&mk?' · '+mk:''),max:+g('x').value||0,fam:'custom-'+b,al:g('al').value,sw:(g('sw').value||'').trim()||undefined,va:nm('va'),dw:nm('dw'),dh:nm('dh'),dd:nm('dd'),te:nm('te')};
   gcust()[c]=m;saveGcust();commit(()=>{S.custom=S.custom||{};S.custom[c]=m});toast(c+' salvato: disponibile nella Libreria di tutti i progetti')}
  else if(a==='copy'){const t=toCSV(rows()).replace(/^﻿/,'').replace(/;/g,'\t');navigator.clipboard.writeText(t).then(()=>toast('Copiata: incollala in Excel')).catch(()=>toast('Copia non consentita qui'))}});
 app.addEventListener('change',e=>{const t=e.target;
