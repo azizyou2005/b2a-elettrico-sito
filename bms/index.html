@@ -8,7 +8,7 @@
 (function(){const b64=u8=>{let s='';const C=0x8000;for(let i=0;i<u8.length;i+=C)s+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(s)};
  window.b2aDesktop={save:async(filename,data)=>{const P=(window.Capacitor&&window.Capacitor.Plugins)||{},FS=P.Filesystem,SH=P.Share;
   let u8=data instanceof Uint8Array?data:typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(data.buffer||data);
-  if(!FS){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8]));a.download=filename;a.click();return{status:'saved'}}
+  if(!FS){const CD=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(CD){try{return await CD.save({filename:String(filename),data:u8})}catch(e){const c=e&&e.code;if(c==='declined')return{status:'canceled'};if(c==='rejected_extension'){if(window.toast)toast('Questo formato non si scarica dalla versione web: usa l\'app Android o Windows');return{status:'canceled'}}if(c!=='unavailable'&&c!=='not_granted'&&c!=='capability_disabled'&&c!=='capability_removed')throw e}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8]));a.download=filename;a.click();return{status:'saved'}}
   const name=String(filename).replace(/[\\/:*?"<>|]/g,'_');
   const w=await FS.writeFile({path:name,data:b64(u8),directory:'CACHE'});
   try{if(SH)await SH.share({title:name,text:name,files:[w.uri],dialogTitle:'Salva o invia '+name})}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))throw e}
@@ -45,6 +45,10 @@ button{cursor:pointer}
 </head>
 <body>
 <style>
+:root{--sat:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sab:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--sal:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));--sar:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))}
+/* Android 15+ edge-to-edge: l'app disegna sotto le barre di sistema, quindi lascia lo spazio della barra di stato e di navigazione */
+.top{border-top:var(--sat) solid var(--b2a)}body{padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar)}
+#viewer,.ffull{padding-top:var(--sat);padding-bottom:var(--sab)}.toast{bottom:calc(18px + var(--sab))!important}
 .top{position:sticky;top:0;z-index:20;background:var(--b2a);color:#fff;box-shadow:0 2px 10px #0003}
 .brand{display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px) 4px}
 .logo{width:40px;height:40px;border-radius:9px;display:block;flex:none;box-shadow:0 0 0 1px #fff3}
@@ -109,7 +113,7 @@ textarea{min-height:110px}
 .li:hover{background:var(--b2a2)}.li b{font-size:14px}.li span{display:block;font-size:12px;color:var(--mut);line-height:1.35}
 .li em{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--b2a)}
 .wrap{grid-template-columns:300px minmax(0,1fr)}
-#lib{position:sticky;top:106px;height:calc(100vh - 106px)}
+#lib{position:sticky;top:calc(106px + var(--sat));height:calc(100vh - 106px - var(--sat))}
 #libx{min-height:36px;padding:0 10px}
 .wrap.mini{grid-template-columns:46px minmax(0,1fr)}
 .wrap.mini #libl,.wrap.mini #libq,.wrap.mini #libhint,.wrap.mini #libnew,.wrap.mini .lh h2{display:none}
@@ -173,7 +177,8 @@ textarea{min-height:110px}
 .front svg{display:block;width:calc(100% * var(--fz,1));height:auto;margin:auto}
 .fz{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.fz span{min-width:48px;text-align:center;font-weight:600}
 .ffull{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;overflow:auto;max-width:none}.ffull .front{max-height:none}
-body.noscroll{overflow:hidden}.pit:hover rect:first-child{stroke-width:4}.pit.drag{cursor:grabbing;opacity:.85}.pit.bad rect:first-child{stroke:#d32f2f;stroke-width:5}
+body.noscroll{overflow:hidden}.pit:hover rect:first-child{stroke-width:4}.pit.drag{cursor:grabbing;opacity:.85}.pit.bad rect:first-child{stroke:#d32f2f;stroke-width:5}.pit.sel rect:first-child,.pdr.sel>rect:first-child,.pdr.sel>circle:first-child{stroke:#f07c12;stroke-width:6}
+.selbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:2px solid #f07c12;border-radius:10px;padding:8px 10px;margin:6px 0}.selbar b{margin-right:4px}.selbar .btn{min-height:40px;min-width:44px}.selbar small{color:var(--mut);flex:1 1 100%}
 .mhead{font-size:12.5px;font-weight:600;color:var(--mut);margin:12px 0 6px}
 .tb{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}
 .term{text-align:left;border:1px solid var(--line);border-left:5px solid;border-radius:8px;background:var(--bg);padding:6px 8px;min-height:54px;display:grid;gap:1px;align-content:start}
@@ -189,6 +194,7 @@ body.noscroll{overflow:hidden}.pit:hover rect:first-child{stroke-width:4}.pit.dr
 .big{font:800 clamp(32px,6vw,48px)/1 Archivo,sans-serif;color:var(--b2a)}
 .stat{display:grid;gap:2px}.stat small{color:var(--mut);font-size:13px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}.pts td.act{text-align:start}}
+.imp-g{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}.imp-gh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.imp-t{width:100%;border-collapse:collapse;font-size:13px}.imp-t th,.imp-t td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:start;vertical-align:top}.imp-t select{max-width:230px}.imp-bad td{background:color-mix(in srgb,var(--bad) 10%,transparent)}.imp-unsure td{background:color-mix(in srgb,var(--acc) 8%,transparent)}#imp-det summary{cursor:pointer;padding:6px 0}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,96vw);max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0a142488}
 .dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
@@ -283,6 +289,20 @@ add('EasyIO','Neo SM (signal module)','exp','Bus SM',[['SM-16UI',{UI:16},'16 UI 
 add('Sauter','modulo 6','sup','BACnet/IP',[['modu680-AS',{},'Stazione di automazione modulare BACnet/IP con web server, fino a 24 moduli I/O e COM'],['modu660-AS',{},'Stazione di automazione modulare BACnet/IP, fino a 24 moduli I/O e COM']],{acc:['M6IO'],max:24});
 add('Sauter','modulo 6','ctl','BACnet/IP',[['modu612-LC',{},'Accoppiatore IP per moduli I/O modulo 6 con web server (EY6LC12F011)']],{acc:['M6IO'],max:24});
 add('Sauter','modulo 6 I/O','exp','Bus I/O modulo 6',[['modu630-IO',{DI:16},'16 DI/CI (EY6IO30F001)'],['modu631-IO',{UI:8,DI:8},'8 UI (DI/CI/AI) + 8 DI/CI (EY6IO31F001)'],['modu650-IO',{RO:6},'6 uscite relè 2 A (EY6IO50F001)'],['modu670-IO',{DO:8,DI:8},'8 DI/CI/DO open collector + 8 DI/CI (EY6IO70F001): qui gli 8 DIO come uscite'],['modu671-IO',{AO:8,DI:8},'8 AO 0(2)…10 V + 8 DI/CI (EY6IO71F001)'],['modu672-IO',{UI:4,AO:4,DO:4},'4 UI (DI/CI/AI), 4 AO tensione/corrente, 4 DO open collector (EY6IO72F001)']],{fam:'M6IO'});
+/* iSMA CONTROLLI (Italia) — controllori Niagara/Sedona e moduli I/O MINI e MIX (BACnet / Modbus) */
+add('iSMA','iSMA MAC36','ctl','BACnet/IP',[['iSMA-B-MAC36NL',{UI:16,AO:8,DI:4,DO:8},'Controllore Niagara 4, 36 I/O: 16 UI, 8 AO, 4 DI, 8 DO relè · 2 Ethernet, 1 RS485, HDMI'],['iSMA-B-MAC36NL-RS',{UI:16,AO:8,DI:4,DO:8},'Come MAC36NL, con seconda porta RS485'],['iSMA-B-MAC36NL-M',{UI:16,AO:8,DI:4,DO:8},'Come MAC36NL, con interfaccia M-Bus'],['iSMA-B-MAC36PRO',{UI:16,AO:8,DI:4,DO:8},'MAC36PRO Niagara 4, 36 I/O: 16 UI, 8 AO, 4 DI, 8 DO']]);
+add('iSMA','iSMA AAC20','ctl','BACnet/IP',[['iSMA-B-AAC20',{UI:8,DI:4,AO:4,DO:4},'Controllore Sedona: 8 UI, 4 DI, 4 AO (6 senza bus 1-Wire), 4 DO relè · BACnet IP/MSTP, Modbus'],['iSMA-B-AAC20-LCD',{UI:8,DI:4,AO:4,DO:4},'Come AAC20, con display LCD a bordo'],['iSMA-B-AAC20-M',{UI:8,DI:4,AO:4,DO:4},'Come AAC20, con M-Bus fino a 20 contatori']]);
+add('iSMA','Moduli MINI RS485','ctl','BACnet MS/TP',[['iSMA-B-8I',{DI:8},'8 DI contatto pulito / contaimpulsi · BACnet MS/TP o Modbus RTU'],['iSMA-B-8U',{UI:8},'8 UI · BACnet MS/TP o Modbus RTU'],['iSMA-B-4I4O-H',{DI:4,DO:4},'4 DI, 4 DO relè con HOA'],['iSMA-B-4U4O-H',{UI:4,DO:4},'4 UI, 4 DO relè con HOA'],['iSMA-B-4U4A-H',{UI:4,AO:4},'4 UI, 4 AO con comando manuale'],['iSMA-B-4O-H',{DO:4},'4 DO relè con HOA'],['iSMA-B-4TO-H',{DO:4},'4 uscite triac con HOA']]);
+add('iSMA','Moduli MINI IP','ctl','BACnet/IP',[['iSMA-B-8I-IP',{DI:8},'8 DI · BACnet/IP o Modbus TCP'],['iSMA-B-8U-IP',{UI:8},'8 UI · BACnet/IP o Modbus TCP'],['iSMA-B-4I4O-H-IP',{DI:4,DO:4},'4 DI, 4 DO relè con HOA · IP'],['iSMA-B-4U4O-H-IP',{UI:4,DO:4},'4 UI, 4 DO relè con HOA · IP'],['iSMA-B-4U4A-H-IP',{UI:4,AO:4},'4 UI, 4 AO con comando manuale · IP'],['iSMA-B-4O-H-IP',{DO:4},'4 DO relè con HOA · IP'],['iSMA-B-4TO-H-IP',{DO:4},'4 uscite triac con HOA · IP']]);
+add('iSMA','Moduli MIX RS485','ctl','BACnet MS/TP',[['iSMA-B-MIX18',{UI:5,DI:5,AO:4,DO:4},'18 I/O: 5 UI, 5 DI, 4 AO, 4 DO · BACnet MS/TP o Modbus RTU'],['iSMA-B-MIX38',{UI:8,DI:12,AO:6,DO:12},'38 I/O: 8 UI, 12 DI, 6 AO, 12 DO · BACnet MS/TP o Modbus RTU'],['iSMA-B-24I',{DI:24},'24 DI · BACnet MS/TP o Modbus RTU'],['iSMA-B-12O-H',{DO:12},'12 DO relè con HOA · BACnet MS/TP o Modbus RTU']]);
+add('iSMA','Moduli MIX IP','ctl','BACnet/IP',[['iSMA-B-MIX18-IP',{UI:5,DI:5,AO:4,DO:4},'18 I/O: 5 UI, 5 DI, 4 AO, 4 DO · 2 Ethernet in cascata'],['iSMA-B-MIX38-IP',{UI:8,DI:12,AO:6,DO:12},'38 I/O: 8 UI, 12 DI, 6 AO, 12 DO · 2 Ethernet in cascata'],['iSMA-B-24I-IP',{DI:24},'24 DI · BACnet/IP o Modbus TCP'],['iSMA-B-12O-H-IP',{DO:12},'12 DO relè con HOA · BACnet/IP o Modbus TCP']]);
+/* EVCO (Italia) — controllori programmabili c-pro 3 (UNI-PRO 3) ed espansioni CAN */
+add('EVCO','c-pro 3 micro / kilo','ctl','Modbus RTU',[['c-pro 3 micro',{UI:6,DI:5,AO:3,RO:7},'Programmabile UNI-PRO 3, 4 moduli DIN: 6 AI, 5 DI, 3 AO, 7 relè · CAN, Modbus RTU'],['c-pro 3 micro+',{UI:9,DI:9,AO:6,RO:9},'4 moduli DIN: 9 AI, 9 DI, 6 AO, 9 relè · CAN, Modbus RTU']],{acc:['CP3EXP'],max:2});
+add('EVCO','c-pro 3 micro / kilo','ctl','Modbus TCP',[['c-pro 3 kilo',{UI:6,DI:5,AO:3,RO:7},'4 moduli DIN: 6 AI, 5 DI, 3 AO, 7 relè · Ethernet Modbus TCP e web server'],['c-pro 3 kilo+',{UI:9,DI:9,AO:6,RO:9},'4 moduli DIN: 9 AI, 9 DI, 6 AO, 9 relè · Ethernet Modbus TCP e web server']],{acc:['CP3EXP'],max:2});
+add('EVCO','c-pro 3 mega / giga','ctl','Modbus RTU',[['c-pro 3 mega',{UI:5,DI:7,AO:3,RO:8},'10 moduli DIN: 5 AI, 7 DI 24 V, 3 AO, 8 relè'],['c-pro 3 mega+',{UI:8,DI:12,AO:5,RO:10},'10 moduli DIN: 8 AI, 12 DI 24 V, 5 AO, 10 relè'],['c-pro 3 giga',{UI:10,DI:5,AO:4,RO:9},'28 I/O: 10 AI (anche DI), 3 DI + 2 DI alta tensione, 4 AO, 9 relè · alimentazione 115-230 V~']],{acc:['CP3EXP'],max:2});
+add('EVCO','c-pro 3 EXP','exp','CAN bus',[['c-pro 3 EXP micro',{UI:6,DI:5,AO:3,RO:7},'Espansione CAN: 6 AI, 5 DI, 3 AO, 7 relè'],['c-pro 3 EXP micro+',{UI:9,DI:9,AO:6,RO:9},'Espansione CAN: 9 AI, 9 DI, 6 AO, 9 relè'],['c-pro 3 EXP kilo',{UI:6,DI:5,AO:3,RO:7},'Espansione CAN: 6 AI, 5 DI, 3 AO, 7 relè'],['c-pro 3 EXP kilo+',{UI:9,DI:9,AO:6,RO:9},'Espansione CAN: 9 AI, 9 DI, 6 AO, 9 relè']],{fam:'CP3EXP'});
+/* CAREL (Italia) — c.pCO sistema (I/O massimi della taglia: verifica il codice P+5… scelto) */
+add('Carel','c.pCO sistema','ctl','BACnet/IP',[['c.pCO Small',{UIO:5,DI:8,AO:4,RO:8},'13 moduli DIN: 5 U universali, 8 ID, 4 Y, 8 relè · Ethernet BACnet/Modbus TCP (verifica I/O sul codice)'],['c.pCO Medium',{UIO:10,DI:14,AO:4,RO:13},'18 moduli DIN: 10 U, 14 ID, 4 Y, 13 relè (verifica I/O sul codice)'],['c.pCO Large',{UIO:10,DI:18,AO:6,RO:18},'18 moduli DIN: 10 U, 18 ID, 6 Y, 18 relè (verifica I/O sul codice)'],['c.pCO Extralarge',{UIO:10,DI:14,AO:6,RO:29},'18 moduli DIN: 10 U, 14 ID, 6 Y, 29 relè (verifica I/O sul codice)']]);
 add('Sauter','Router BACnet','gw','BACnet/IP',[['modu630-RT',{},'Router BACnet e hub BACnet/SC, BACnet/IP ↔ BACnet/SC (EY6RT30F001)']],{proto:'BACnet/IP ↔ BACnet/SC',ports:'RJ45'});
 add('Teltonika','Router 4G/LTE (accesso remoto)','gw','Ethernet / LTE',[['RUT240',{DI:1,DO:1},'Router industriale 4G LTE Cat 4 con Wi-Fi, 1 WAN + 1 LAN, 1 DI + 1 DO, 9…30 V DC (sostituito dal RUT241)'],['RUT241',{DI:1,DO:1},'Router industriale 4G LTE Cat 4 con eSIM e Wi-Fi, 2 Ethernet, ingresso e uscita digitali, successore del RUT240']],{proto:'VPN OpenVPN / IPsec / WireGuard · RMS · Modbus TCP · MQTT',ports:'2 × RJ45 + antenne LTE (SMA) e Wi-Fi (RP-SMA)'});
 add('Contemporary Controls','Router BACnet','gw','BACnet/IP',[['BASrouterLX',{},'Router BACnet/IP ↔ BACnet MS/TP']],{router:true,proto:'BACnet/IP ↔ MS/TP',ports:'RJ45 + RS485 (+ / − / COM)'});
@@ -334,6 +354,17 @@ add('Distech','ECLYPSE PTU/TU','ctl','BACnet/IP',[['ECY-PTU-107',{UI:4,DI:2,RO:4
 add('Loytec','L-INX Automation Server','sup','BACnet/IP',[['LINX-153',{},'Automation server L-INX (BACnet, Modbus, M-Bus, KNX, OPC), espandibile con moduli L-IOB'],['LINX-154',{},'Automation server L-INX (BACnet, Modbus, M-Bus, KNX, OPC), espandibile con moduli L-IOB'],['LINX-215',{},'Automation server L-INX (BACnet, Modbus, M-Bus, KNX, OPC), espandibile con moduli L-IOB']],{acc:['LIOB'],max:8});
 add('Loytec','L-IOB (LIOB-Connect / FT)','exp','LIOB-FT',[['LIOB-150',{UI:8,DI:2,AO:2,RO:4,DO:4},'8 UI, 2 DI, 2 AO, 8 DO (4 relè 6 A + 4 triac 0,5 A)'],['LIOB-151',{UI:8,DI:12},'8 UI, 12 DI'],['LIOB-152',{UI:6,AO:6,RO:8},'6 UI, 6 AO, 8 DO relè 6 A'],['LIOB-153',{UI:6,AO:6,RO:5},'6 UI, 6 AO, 5 DO (4 relè 16 A + 1 relè 6 A)']],{fam:'LIOB'});
 add('Loytec','L-IOB BACnet/IP','ctl','BACnet/IP',[['LIOB-550',{UI:8,DI:2,AO:2,RO:4,DO:4},'Modulo I/O BACnet/IP: 8 UI, 2 DI, 2 AO, 8 DO'],['LIOB-551',{UI:8,DI:12},'Modulo I/O BACnet/IP: 8 UI, 12 DI'],['LIOB-552',{UI:6,AO:6,RO:8},'Modulo I/O BACnet/IP: 6 UI, 6 AO, 8 DO'],['LIOB-553',{UI:6,AO:6,RO:5},'Modulo I/O BACnet/IP: 6 UI, 6 AO, 5 DO']]);
+/* iSMA CONTROLLI (Genova): controllori e moduli I/O */
+add('iSMA','MAC36 (Niagara 4)','sup','BACnet/IP',[['iSMA-B-MAC36NL',{UI:16,AO:8,DI:4,DO:8},'Controllore Niagara 4: 16 UI, 8 AO, 4 DI, 8 DO relè, 2 Ethernet, 1 RS485, HDMI'],['iSMA-B-MAC36NL-RS',{UI:16,AO:8,DI:4,DO:8},'Come MAC36NL, con 2 porte RS485'],['iSMA-B-MAC36NL-M',{UI:16,AO:8,DI:4,DO:8},'Come MAC36NL, con interfaccia M-Bus'],['iSMA-B-MAC36PRO',{UI:16,AO:8,DI:4,DO:8},'MAC36 PRO Niagara 4: 16 UI, 8 AO, 4 DI, 8 DO, 2 Ethernet']],{acc:['ISMIO'],max:32,va:24});
+add('iSMA','AAC20 (Sedona)','ctl','BACnet/IP',[['iSMA-B-AAC20',{UI:8,DI:4,AO:4,DO:4},'Controllore Sedona 22 I/O: 8 UI, 4 DI, 4 DO relè, 4 AO (fino a 6), 2 Ethernet, RS485'],['iSMA-B-AAC20-LCD',{UI:8,DI:4,AO:4,DO:4},'AAC20 con display LCD a bordo'],['iSMA-B-AAC20-M',{UI:8,DI:4,AO:4,DO:4},'AAC20 con interfaccia M-Bus (20 contatori)'],['iSMA-B-AAC20-LCD-M',{UI:8,DI:4,AO:4,DO:4},'AAC20 con display LCD e M-Bus']],{acc:['ISMIO'],max:16,va:12});
+add('iSMA','RAC18 (ambiente)','ctl','BACnet/IP',[['RAC18-IP',{UI:4,DI:4,DO:7,AO:3},'Controllore ambiente: 4 UI, 4 DI, 5 DO relè + 2 triac (DO6-DO7), 3 AO, 2 Ethernet, RS485']],{acc:['ISMIO'],max:8,va:10});
+add('iSMA','FCU fan coil','ctl','BACnet MS/TP',[['iSMA-B-FCU-HH',{UI:4,DI:4,DO:7,AO:3},'Fan coil: 4 SI, 4 DI, 5 DO relè (risc., raffr., 3 velocità) + 2 triac 230 V~ (DO6-DO7), 3 AO · alimentazione 230 V~'],['iSMA-B-FCU-HL',{UI:4,DI:4,DO:7,AO:3},'Fan coil: come HH, triac 24 V~ · alimentazione 230 V~'],['iSMA-B-FCU-LL',{UI:4,DI:4,DO:7,AO:3},'Fan coil: come HH, triac 24 V~ · alimentazione 24 V~']],{va:6});
+add('iSMA','MINI I/O RS485','exp','RS485',[['iSMA-B-8I',{DI:8},'8 DI (contatto pulito, contaimpulsi 100 Hz) · BACnet MS/TP o Modbus RTU'],['iSMA-B-8U',{UI:8},'8 UI (temperatura, 0-10 V, 0-20 mA, resistenza, contatto)'],['iSMA-B-4I4O-H',{DI:4,DO:4},'4 DI, 4 DO relè con commutatori manuali HOA'],['iSMA-B-4U4O-H',{UI:4,DO:4},'4 UI, 4 DO relè con commutatori manuali HOA'],['iSMA-B-4U4A-H',{UI:4,AO:4},'4 UI, 4 AO 0-10 V con comandi manuali'],['iSMA-B-4O-H',{DO:4},'4 DO relè con commutatori manuali HOA'],['iSMA-B-4TO-H',{DO:4},'4 uscite triac con commutatori manuali HOA']],{fam:'ISMIO',va:3});
+add('iSMA','MINI I/O Ethernet','exp','Modbus TCP / BACnet/IP',[['iSMA-B-8I-IP',{DI:8},'8 DI · Ethernet con gateway Modbus TCP verso RS485'],['iSMA-B-8U-IP',{UI:8},'8 UI · Ethernet con gateway Modbus TCP verso RS485'],['iSMA-B-4I4O-H-IP',{DI:4,DO:4},'4 DI, 4 DO relè, HOA · Ethernet'],['iSMA-B-4U4O-H-IP',{UI:4,DO:4},'4 UI, 4 DO relè, HOA · Ethernet'],['iSMA-B-4U4A-H-IP',{UI:4,AO:4},'4 UI, 4 AO, comandi manuali · Ethernet'],['iSMA-B-4O-H-IP',{DO:4},'4 DO relè, HOA · Ethernet'],['iSMA-B-4TO-H-IP',{DO:4},'4 uscite triac, HOA · Ethernet']],{fam:'ISMIO',va:3.5});
+add('iSMA','MIX I/O','exp','RS485',[['iSMA-B-MIX18',{UI:5,DI:5,AO:4,DO:4},'5 UI, 5 DI, 4 AO, 4 DO relè · BACnet MS/TP o Modbus RTU'],['iSMA-B-MIX38',{UI:8,DI:12,AO:6,DO:12},'8 UI, 12 DI, 6 AO, 12 DO relè (3 A 230 V~) · BACnet MS/TP o Modbus RTU']],{fam:'ISMIO',va:7.5});
+add('iSMA','MIX I/O','exp','Modbus TCP / BACnet/IP',[['iSMA-B-MIX18-IP',{UI:5,DI:5,AO:4,DO:4},'5 UI, 5 DI, 4 AO, 4 DO relè · 2 Ethernet con switch'],['iSMA-B-MIX38-IP',{UI:8,DI:12,AO:6,DO:12},'8 UI, 12 DI, 6 AO, 12 DO relè · 2 Ethernet con switch']],{fam:'ISMIO',va:7.5});
+add('iSMA','MAX I/O','exp','RS485',[['iSMA-B-24I',{DI:24},'24 DI · BACnet MS/TP o Modbus RTU'],['iSMA-B-12O-H',{DO:12},'12 DO relè con commutatori manuali HOA']],{fam:'ISMIO',va:5});
+add('iSMA','MAX I/O','exp','Modbus TCP / BACnet/IP',[['iSMA-B-24I-IP',{DI:24},'24 DI · Ethernet'],['iSMA-B-12O-H-IP',{DO:12},'12 DO relè, HOA · Ethernet']],{fam:'ISMIO',va:5});
 /* DALI: controller e gateway verso BMS */
 add('Loytec','Controller DALI','gw','BACnet/IP',[['LDALI-ME201-U',{},'Loytec L-DALI BACnet/DALI controller, 1 canale DALI (230 mA), BACnet/IP + MS/TP, DALI-2'],['LDALI-ME202-U',{},'Loytec L-DALI BACnet/DALI controller, 2 canali DALI (230 mA ciascuno), BACnet/IP + MS/TP, DALI-2'],['LDALI-ME204-U',{},'Loytec L-DALI BACnet/DALI controller, 4 canali DALI (116 mA ciascuno, fino a 64 lampade per canale), BACnet/IP + MS/TP, DALI-2'],
  ['LDALI-3E101-U',{},'Loytec L-DALI CEA-709/DALI controller, 1 canale DALI'],['LDALI-3E102-U',{},'Loytec L-DALI CEA-709/DALI controller, 2 canali DALI'],['LDALI-3E104-U',{},'Loytec L-DALI CEA-709/DALI controller, 4 canali DALI']],{dali:true,proto:'BACnet/IP · MS/TP · DALI-2',ports:'2 × RJ45 + RS485 + linee DALI DA+/DA−'});
@@ -375,6 +406,9 @@ sen('JCI','Sonde comunicanti SA Bus',[['NS-xxx7003 (T)','n_sub','Serie NS su SA 
 sen('Distech','Sonde comunicanti subnet',[['EC-Multi-Sensor-MLT','n_sub','Multisensore subnet RJ-45: presenza, luminosità, temperatura (con ECx-Subnet-Adapter)'],['Allure UNITOUCH','n_sub','Unità ambiente touch, subnet RJ-45 + Bluetooth']]);
 sen('Siemens','Unità ambiente KNX PL-Link',[['QMX3.P30','n_sub','KNX PL-Link: sensore di temperatura'],['QMX3.P34','n_sub','KNX PL-Link: temperatura, display, tasti touch'],['QMX3.P44','n_sub','KNX PL-Link: temperatura + umidità, display'],['QMX3.P74','n_sub','KNX PL-Link: temperatura, umidità, CO2, display']]);
 sen('Sauter','Unità ambiente ecoUnit (SLC)',[['EY-RU310F001','n_sub','ecoUnit 3 su SLC: NTC, correzione setpoint, presenza'],['EY-RU316F001','n_sub','ecoUnit 3 su SLC: + ventilatore, tapparelle e luce'],['EY-RU355F051','n_sub','ecoUnit355 su SLC: temperatura e display'],['EY-RU365','n_sub','ecoUnit365 touch su SLC/RS-485']]);
+sen('JCI','Display',[['DIS1710','n_sub','Display locale LCD per regolatori Metasys FEC/CG, su bus SA/FC'],['FX-DIS1710','n_sub','Display locale LCD per regolatori Facility Explorer, su bus SA/FC']]);
+sen('Distech','Display',[['ECx-Display','n_sub','Display LCD esterno con tasti per regolatori ECB/ECY, subnet RJ-45'],['Allure EC-Smart-Vue','n_sub','Unità ambiente con display: temperatura, setpoint, ventilatore, subnet RJ-45'],['Allure EC-Smart-Comfort','n_sub','Unità ambiente con display e comandi comfort, subnet RJ-45']]);
+sen('Siemens','Display',[['PXM20','n_sub','Unità operatore locale con display per automation station PXC'],['PXM10','n_sub','Unità operatore locale semplificata per PXC']]);
 sen('Schneider','Sonde SpaceLogic (Sensor Bus)',[['SpaceLogic SXWS (T)','n_sub','Sensore comunicante Sensor Bus RJ-45: temperatura'],['SpaceLogic SXWS (T+UR)','n_sub','Sensore comunicante Sensor Bus RJ-45: temperatura + umidità'],['SpaceLogic SXWS (T+UR+CO2)','n_sub','Sensore comunicante Sensor Bus RJ-45: temperatura, umidità, CO2']]);
 const actClass=a=>a==='0-10 V'?'mod':a==='4-20 mA'?'ma':'on3';
 const belFor=(u,act)=>Object.keys(BEL).filter(c=>BEL[c].u===u&&BEL[c].c===actClass(act));
@@ -746,7 +780,7 @@ function vQuadro(){if(!S.panels.length)S.panels.push({id:uid(),name:'QE-1'});
  if(!S.panels.some(p=>p.id===curPanel))curPanel=(S.devices.length&&S.panels.some(p=>p.id===dev().panel))?dev().panel:S.panels[0].id;
  const pn=S.panels.find(p=>p.id===curPanel),ds=S.devices.filter(d=>d.panel===pn.id);
  return`<section class="card"><div class="qtabs">${S.panels.map(p=>`<button class="qt${p.id===pn.id?' on':''}" data-a="selpanel" data-id="${p.id}">${esc(p.name)} <small>${S.devices.filter(d=>d.panel===p.id).length}</small></button>`).join('')}<button class="qt add" data-a="addpanel">+ Quadro</button></div>
- <div class="row" style="margin-top:12px"><label class="f" style="flex:1 1 200px">Nome quadro<input data-pn="${pn.id}" value="${esc(pn.name)}"></label><label class="f" style="flex:1 1 230px">Alimentazione quadro<select data-ps="${pn.id}">${opts([['TR','Trasformatore 230/24 V~'],['PSU','Alimentatore switching 24 V=']],pn.ps||'TR')}</select></label><button class="btn warn sm" data-a="delpanel" data-id="${pn.id}">Elimina quadro</button></div>
+ <div class="row" style="margin-top:12px"><label class="f" style="flex:1 1 200px">Nome quadro<input data-pn="${pn.id}" value="${esc(pn.name)}"></label><label class="f" style="flex:1 1 230px">Alimentazione quadro<select data-ps="${pn.id}">${opts([['TR','Trasformatore 230/24 V~'],['PSU','Alimentatore switching 24 V=']],pn.ps||'TR')}</select></label><button class="btn warn sm" data-a="delpanel" data-id="${pn.id}">Elimina quadro</button><button class="btn sm" data-impio="1">Importa lista I/O (Excel/PDF)</button></div>
  ${ds.length?'<p class="hint">Tocca l\'immagine o il modello di un regolatore per aprire i suoi I/O.</p>':'<p class="hint">Quadro vuoto: tocca un regolatore nella libreria a sinistra per inserirlo qui.</p>'}</section>${ds.length?vFront(pn):''}
  ${ds.map(d=>{const m=LIB[d.model],a=assign(d),own={};d.points.forEach((p,i)=>p._t.forEach(s=>{if(s.lab)own[s.lab]={p,i,s}}));
   const groups=[...new Set(a.T.map(t=>t.mod))];const sel=d.id===curDev,op=qOpen.has(d.id),spl=new Set(op?spareOf(d).filter(o=>!o.p.free).map(o=>o.s.lab):[]);
@@ -822,7 +856,7 @@ function drawViewer(){const v=document.getElementById('viewer'),o=lastSh[vwI];if
  <button data-v="p" ${vwI?'':'disabled'} aria-label="Foglio precedente">‹</button><button data-v="n" ${vwI<lastSh.length-1?'':'disabled'} aria-label="Foglio successivo">›</button>
  <button data-v="zo" aria-label="Riduci">−</button><span class="vz">100%</span><button data-v="zi" aria-label="Ingrandisci">+</button><button data-v="zf">Adatta</button><button data-v="x" aria-label="Chiudi">✕</button></div>
  <div class="vb" style="--z:${vwZ}"><div class="vp">${toSVG(o.items)}</div></div>`;zoomV();focusViewer()}
-function vLists(){return`<section class="card"><h2 class="lead">Esporta liste I/O</h2><p class="hint">Excel con Riepilogo, Distinta materiali, una scheda per regolatore (morsettiera con riserve) e la lista punti completa.</p>
+function vLists(){return`<section class="card"><h2 class="lead">Importa lista I/O</h2><p class="hint">Carica la lista punti in Excel o PDF: l'app riconosce i punti, ti fa scegliere il fornitore (Johnson Controls, Distech, Siemens…) e propone regolatori e moduli di espansione per ogni impianto.</p><div class="row" style="margin-top:12px"><button class="btn" data-impio="1">Importa da Excel o PDF…</button></div></section><section class="card"><h2 class="lead">Esporta liste I/O</h2><p class="hint">Excel con Riepilogo, Distinta materiali, una scheda per regolatore (morsettiera con riserve) e la lista punti completa.</p>
  <div class="row" style="margin-top:12px"><button class="btn" data-a="xlsx">Excel (.xlsx)</button><button class="btn sec" data-a="csv">Lista punti (.csv)</button><button class="btn sec" data-a="svg">Architettura (.svg)</button><button class="btn sec" data-a="savejson">Progetto (.json)</button><button class="btn sec" data-a="copy">Copia lista punti</button></div>
  <p class="hint" id="dlnote"></p></section>`}
 
@@ -887,8 +921,8 @@ function tplDlg(){dlg.innerHTML=`<form method="dialog"><div class="dh"><h3>Gener
  dlg.showModal()}
 
 /* ---------- Libreria componenti per produttore ---------- */
-const BN={Honeywell:'Honeywell',ABB:'ABB Cylon',Delta:'Delta Controls',DALI:'DALI (controller e gateway)',Loytec:'Loytec',Sauter:'Sauter',KNX:'KNX',GW:'Router e gateway',JCI:'Johnson Controls',Distech:'Distech Controls',Siemens:'Siemens',Schneider:'Schneider Electric',Trend:'Trend (Honeywell)',Tridium:'Tridium Niagara',EasyIO:'EasyIO',Belimo:'Belimo',Altro:'Altri / generici'};
-const BC={Honeywell:'#e4002b',ABB:'#ff000f',Delta:'#00539b',DALI:'#f5a623',Loytec:'#0072bc',Sauter:'#e3051b',KNX:'#2e9e44',GW:'#0f766e',JCI:'#0b57b7',Distech:'#e2231a',Siemens:'#009999',Schneider:'#3dcd58',Trend:'#d4141d',Tridium:'#1b2a4a',EasyIO:'#7a3db8',Belimo:'#f07c12',Altro:'#6b7a90'};
+const BN={iSMA:'iSMA Controlli',EVCO:'EVCO',Carel:'Carel',Honeywell:'Honeywell',ABB:'ABB Cylon',Delta:'Delta Controls',DALI:'DALI (controller e gateway)',Loytec:'Loytec',Sauter:'Sauter',KNX:'KNX',GW:'Router e gateway',JCI:'Johnson Controls',Distech:'Distech Controls',Siemens:'Siemens',Schneider:'Schneider Electric',Trend:'Trend (Honeywell)',Tridium:'Tridium Niagara',EasyIO:'EasyIO',Belimo:'Belimo',Altro:'Altri / generici'};
+const BC={iSMA:'#00a0df',EVCO:'#c8102e',Carel:'#0067b1',Honeywell:'#e4002b',ABB:'#ff000f',Delta:'#00539b',DALI:'#f5a623',Loytec:'#0072bc',Sauter:'#e3051b',KNX:'#2e9e44',GW:'#0f766e',JCI:'#0b57b7',Distech:'#e2231a',Siemens:'#009999',Schneider:'#3dcd58',Trend:'#d4141d',Tridium:'#1b2a4a',EasyIO:'#7a3db8',Belimo:'#f07c12',Altro:'#6b7a90'};
 const ROLE={sup:'Supervisore',ctl:'Regolatore',exp:'Modulo I/O',gw:'Router / gateway',knx:'Dispositivo KNX'};
 let libQ='';const libOpen={};
 const ioTxt=io=>TT.filter(t=>io[t]).map(t=>io[t]+t).join(' ')||'senza I/O';
@@ -1032,6 +1066,7 @@ function swOf(c){const m=LIB[c];if(!m)return null;if(m.custom)return m.sw?[m.sw,
 function libItems(){const out=[];for(const [c,m] of Object.entries(LIB)){if(m.grp==='Non trovato')continue;out.push({k:'lib',c,b:m.dali&&m.r==='gw'?'DALI':m.r==='gw'?'GW':BN[m.b]?m.b:'Altro',f:m.custom?'Personalizzati':m.r==='gw'?m.b+' · '+m.grp.replace(/^Gateway |^Router /,''):m.grp,o:m.r==='exp'?1:0,d:m.d,io:m.r==='gw'?(m.proto||'rete'):ioTxt(m.io)})}
  for(const [c,m] of Object.entries(BEL))out.push({k:'bel',c,b:'Belimo',o:2,f:(m.u==='v'?'Attuatori valvole':'Attuatori serrande')+(m.c==='on3'?' · On/Off – 3 punti':m.c==='ma'?' · 4-20 mA':' · 0-10 V'),d:m.d,io:m.c==='on3'?'24 V~ 1-2-3':'24 V~ 1-2-3-5'});
  for(const [c,m] of Object.entries(SEN))out.push({k:'sen',c,b:m.b,o:3,f:m.f,d:m.d,io:K[m.k].s.length?slots({k:m.k}).map(x=>x.t).join('+'):'BUS'});
+ for(const [c,m] of Object.entries(HMI))out.push({k:'hmi',c,b:m.b,o:2.5,f:'Display touch e pannelli operatore (porta quadro)',d:m.d,io:String(m.in).replace('.',',')+'"'});
  for(const [k,m] of Object.entries(K))if(k!=='v'&&k!=='dm'&&k!=='n_sub')out.push({k:'gen',c:m.l,key:k,b:'Altro',o:4,f:'Generici · '+m.g,d:m.sig,io:m.s.join('+')});
  for(const [c,m] of Object.entries(ACMD))out.push({k:'acmd',c,b:'Altro',o:3,f:'Comandi attuatori valvole e serrande · '+(m.v===230?'230 V~':'24 V'),d:m.d,io:m.act==='3 punti flottante'?'2 DO':m.act==='On/Off'?'1 DO':'1 AO'});
  out.push({k:'gen',c:'Valvola generica',key:'v',b:'Altro',o:4,f:'Generici · Valvole',d:'Corpo e attuatore da scegliere',io:'AO/BO'},{k:'gen',c:'Serranda generica',key:'dm',b:'Altro',o:4,f:'Generici · Serrande',d:'Attuatore da scegliere',io:'AO/BO'});
@@ -1040,12 +1075,21 @@ const x0=(a,b)=>a.o!==4?a.c.localeCompare(b.c,'it',{numeric:true}):0;
 function renderLib(){const hint=document.getElementById('libhint');if(!hint)return;
  const dd=S.devices.length?dev():null;hint.textContent='Tocca per aggiungere'+(dd?' a '+dd.name:'')+' · i = scheda tecnica';
  const q=libQ.trim().toLowerCase(),all=libItems().filter(x=>!q||(x.c+' '+x.d+' '+x.f+' '+BN[x.b]).toLowerCase().includes(q));
- const order=['JCI','Distech','Siemens','Schneider','Trend','Honeywell','ABB','Delta','Sauter','Loytec','Tridium','EasyIO','KNX','DALI','Belimo','GW','Altro'];
+ const order=['JCI','Distech','Siemens','Schneider','Trend','Honeywell','ABB','Delta','Sauter','Loytec','Tridium','EasyIO','iSMA','EVCO','Carel','KNX','DALI','Belimo','GW','Altro'];
  document.getElementById('libl').innerHTML=order.map(b=>{const it=all.filter(x=>x.b===b);if(!it.length)return'';
   it.sort((a,b)=>a.o-b.o);const fams=[...new Set(it.map(x=>x.f))];
   return`<details${libOpen[b]||q?' open':''} data-b="${b}"><summary><i class="bdot" style="background:${BC[b]}"></i>${BN[b]}<small>${it.length}</small></summary>`+
    fams.map(f=>`<div class="fam">${esc(f)}</div>`+it.filter(x=>x.f===f).sort((a,b)=>x0(a,b)).map(x=>`<div class="lr"><button class="li" data-lk="${x.k}" data-lc="${esc(x.key||x.c)}" title="Tocca per aggiungere"><b>${esc(x.c)}</b> <em>${esc(x.io)}</em><span>${esc(x.d)}</span></button><button class="lin" data-lk="${x.k}" data-lc="${esc(x.key||x.c)}" aria-label="Scheda ${esc(x.c)}">i</button></div>`).join('')).join('')+`</details>`}).join('')||'<p class="hint" style="padding:12px">Nessun componente trovato.</p>'}
 function libDetail(k,c){const d=S.devices.length?dev():null;
+ if(k==='hmi'){const m=HMI[c];if(!m)return;const pid=(S.panels.some(p=>p.id===curPanel)?curPanel:null)||(S.panels[0]&&S.panels[0].id);
+  dlg.innerHTML=`<form method="dialog"><div class="dh"><h3>${esc(c)}</h3><button class="btn sec sm" value="x">Chiudi</button></div><div class="db">
+  <p><b>${esc(BN[m.b]||m.b)}</b> · Display touch ${String(m.in).replace('.',',')}"</p><p>${esc(m.d)}</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div class="stat"><small>Diagonale</small><b>${String(m.in).replace('.',',')}"</b></div><div class="stat"><small>L × A × P</small><b>${m.w} × ${m.h} × ${m.dp} mm${m.src==='st'?' *':''}</b></div><div class="stat"><small>Assorbimento</small><b>~${m.va} VA</b></div></div>
+  <p class="hint">Va sul fronte porta del quadro: entra nella vista "Fronte porta", nella distinta materiali, nel calcolo dell'alimentazione e nel foglio "Comandi e segnalazioni" (24 V + LAN verso lo switch di quadro).${m.src==='st'?' * Misure stimate: verifica la dima di foratura sulla scheda del costruttore.':''}</p>
+  ${S.panels.length>1?`<label class="f">Quadro<select id="hq">${opts(S.panels.map(p=>[p.id,p.name]),pid)}</select></label>`:''}</div>
+  <div class="df"><button class="btn" value="add">Aggiungi sulla porta del quadro</button></div></form>`;
+  dlg.querySelector('form').onsubmit=ev=>{if(!ev.submitter||ev.submitter.value!=='add')return;const q=dlg.querySelector('#hq');hmiAdd(c,q?q.value:pid)};
+  dlg.showModal();return}
  if(k==='acmd'){const m=ACMD[c];if(!m)return;let u='v';const draw=()=>{dlg.innerHTML=`<form method="dialog"><div class="dh"><h3>${esc(c)}</h3><button class="btn sec sm" value="x">Chiudi</button></div><div class="db">
   <p>${esc(m.d)}</p><div class="row" style="gap:6px;margin:6px 0"><button class="btn ${u==='v'?'':'sec'} sm" value="uv">Valvola</button><button class="btn ${u==='dm'?'':'sec'} sm" value="ud">Serranda</button></div>
   <p class="hint" style="margin:4px 0">Anteprima di collegamento</p>${wirePrev(m.v,m.act,u)}
@@ -1107,6 +1151,7 @@ function newDev(c,pid){const m=LIB[c],n=S.devices.filter(x=>x.panel===pid&&LIB[x
  const addr=m.net==='BACnet MS/TP'?String(n+4):m.kpsu?'':m.net==='KNX TP'?'1.1.'+(n+1-S.devices.filter(x=>x.panel===pid&&(LIB[x.model]||{}).kpsu).length):'10.0.0.'+(30+S.devices.length);
  return{id:uid(),panel:pid,model:c,name:nm+'-'+String(S.devices.length+1).padStart(2,'0'),addr,exp:[],points:[]}}
 function quickAdd(k,c){
+ if(k==='hmi'){if(HMI[c])hmiAdd(c);return}
  if(k==='lib'){const m=LIB[c];if(!m)return;
   if(m.r==='exp'){const d=S.devices.length?dev():null;if(!d){toast('Aggiungi prima un regolatore');return}if(!canExp(d.model,c)){toast(c+' non è compatibile con '+d.model);libDetail(k,c);return}
    commit(()=>dev().exp.push(c));toast(c+' aggiunto a '+d.name+' · Annulla per togliere');return}
@@ -1166,6 +1211,8 @@ function symSensor(b,cx,cy,let_,active){if(drawUsr(b,cx,cy,11,11))return;b.C(cx,
 function symContact(b,x,y,nc){b.L(x,y,x,y+2.5,.3,'SIMBOLI');b.L(x,y+2.5,x-3,y+8.5,.35,'SIMBOLI');b.L(x,y+8.5,x,y+11,.3,'SIMBOLI');b.L(x-.8,y+8.5,x+.8,y+8.5,.3,'SIMBOLI');if(nc)b.L(x-3.2,y+2.5,x+.5,y+2.5,.3,'SIMBOLI')}
 function symPE(b,x,y){b.L(x,y,x,y+2.2,.25,'SIMBOLI');b.L(x-1.3,y+2.2,x+1.3,y+2.2,.3,'SIMBOLI');b.L(x-.85,y+2.8,x+.85,y+2.8,.3,'SIMBOLI');b.L(x-.4,y+3.4,x+.4,y+3.4,.3,'SIMBOLI')}
 function symShield(b,x1,x2,y1,y2,lab){b.D(x1,y1,x2,y1,.2,'CAVI');b.D(x1,y2,x2,y2,.2,'CAVI');b.D(x1,y1,x1,y2,.2,'CAVI');b.D(x2,y1,x2,y2,.2,'CAVI');const ym=(y1+y2)/2;b.L(x1,ym,x1-2.6,ym,.25,'CAVI');symPE(b,x1-2.6,ym);if(lab)b.T(x1-2.6,ym+6,lab,1.15,'c',true)}
+/* numero morsetto del dispositivo in campo */
+function fT(b,x,y,t,al){b.T(x,y,t,1.3,al||'c',true,0,'TESTI','#0b57b7')}
 function symBubble(b,x,y,t){b.C(x,y,3.4);b.T(x,y+.7,t,1.5,'c',true)}
 function symCoil(b,x,y,lab){b.R(x-3.5,y,7,7,.35);b.L(x-3.5,y+7,x+3.5,y,.2,'SIMBOLI');b.T(x-4.3,y+2,'A1',1.3,'r');b.T(x-4.3,y+7,'A2',1.3,'r');if(lab)b.T(x-4.3,y+4.6,lab,1.8,'r',true)}
 function symNO(b,x,y,lab){b.L(x,y,x,y+3,.3,'SIMBOLI');b.L(x,y+10,x,y+13,.3,'SIMBOLI');b.L(x,y+10,x-3,y+4,.35,'SIMBOLI');b.T(x+1.2,y+2.4,'11',1.3);b.T(x+1.2,y+12.4,'14',1.3);if(lab)b.T(x-3.6,y+8,lab,1.6,'r',true)}
@@ -1186,14 +1233,14 @@ function wireRoles(d,p,s,rel,K_,pn){const vd=p.k==='v'||p.k==='dm',lab=d.name+' 
  if(p.free)return[];
  if(p.spare&&!rel)return[{r:'S',in:lab,out:'riserva'},{r:'C',in:C,out:'riserva'}];
  if(rel&&is230(p)){const f=(fl230(pn).find(o=>o.p.id===p.id)||{}).f||'FL';return vd&&s.x==='CHIUDE'?[{r:'14',in:K_+':14',out:'3 (chiude, L 230 V~)'}]:[{r:'14',in:K_+':14',out:vd?'2 ('+(s.x==='APRE'?'apre':'comando')+', L 230 V~)':'L comandata 230 V~'},{r:'0V',in:'N 230 V~ campo ('+f+')',out:vd?'1 (N)':'N'}]}
- if(rel&&!vd)return[{r:'11',in:K_+':11',out:p.spare?'riserva (contatto KA)':'circ. comando'},{r:'14',in:K_+':14',out:p.spare?'riserva (contatto KA)':'comando'}];
+ if(rel&&!vd)return[{r:'11',in:K_+':11',out:p.spare?'riserva (contatto KA)':'2 (circ. comando)'},{r:'14',in:K_+':14',out:p.spare?'riserva (contatto KA)':'1 (comando)'}];
  if(rel&&vd)return s.x==='CHIUDE'?[{r:'14',in:K_+':14',out:'3 (chiude)'}]:[{r:'14',in:K_+':14',out:'2 ('+(s.x==='APRE'?'apre':'comando')+')'},{r:'0V',in:'0 V campo',out:'1 (0V)'}];
  if(s.t==='AI'&&s.x==='FB')return[{r:'S',in:lab,out:'5 (U feedback)'}];
- if(s.t==='AI')return PASSIVE.has(p.k)?[{r:'S',in:lab,out:'sonda'},{r:'C',in:C,out:'sonda'}]:[{r:'S',in:lab,out:'OUT'},{r:'C',in:C,out:'0V / GND'},{r:'24',in:V+' campo',out:'+24V'}];
- if(s.t==='DI'||s.t==='PULSE')return[{r:'S',in:lab,out:'contatto'},{r:'C',in:C,out:'contatto'}];
+ if(s.t==='AI')return PASSIVE.has(p.k)?[{r:'S',in:lab,out:'1 (sonda)'},{r:'C',in:C,out:'2 (sonda)'}]:[{r:'S',in:lab,out:'3 (OUT)'},{r:'C',in:C,out:'2 (0V / GND)'},{r:'24',in:V+' campo',out:'1 (+24V)'}];
+ if(s.t==='DI'||s.t==='PULSE')return[{r:'S',in:lab,out:'1 (contatto)'},{r:'C',in:C,out:'2 (contatto)'}];
  if(vd&&is230(p)&&s.x!=='FB'){const f=(fl230(pn).find(o=>o.p.id===p.id)||{}).f||'FL';return[{r:'S',in:lab,out:'3 (Y)'},{r:'C',in:C,out:'4 (rif. segnale Y)'},{r:'24',in:'L 230 V~ campo ('+f+')',out:'2 (L)'},{r:'0V',in:'N 230 V~ campo ('+f+')',out:'1 (N)'}]}
  if(vd)return[{r:'S',in:lab,out:'3 (Y)'},{r:'C',in:C,out:'1 (0V)'},{r:'24',in:V+' campo',out:'2 ('+V+')'}];
- return[{r:'S',in:lab,out:'IN'},{r:'C',in:C,out:'COM'}]}
+ return[{r:'S',in:lab,out:'1 (IN)'},{r:'C',in:C,out:'2 (COM)'}]}
 /* morsettiere separate: X0 alimentazione, PE terra, X1 collegamenti funzionali (I/O), X2 bus */
 const STRIPT={X0:'ALIMENTAZIONE',PE:'TERRA',X1:'FUNZIONALI',X2:'BUS'};
 const STRIPS=['X0','PE','X1','X2'],STRIPN={X0:'alimentazione',PE:'terra / schermi',X1:'collegamenti funzionali (I/O)',X2:'bus di comunicazione'};
@@ -1211,7 +1258,7 @@ function panelWiring(pn){let w=0,ka=0,bw=0;const map={},rows=[],ST={X0:0,PE:0,X1
  const put=(st,o)=>{const n=++ST[st];rows.push({st,n,...o});return n};
  if(ds.length){put('X0',{inn:'QF0 ingresso L',out:'linea 230 V~ L',cab:'W000',pt:'Alimentazione quadro',d:'230 V~ da quadro di distribuzione',dev:'',src:'QF0'});put('X0',{inn:'QF0 ingresso N',out:'linea 230 V~ N',cab:'W000',pt:'Alimentazione quadro',d:'',dev:'',src:'QF0'});put('PE',{inn:'barra PE',out:'PE linea di alimentazione',cab:'W000',pt:'Alimentazione quadro',d:'conduttore di protezione',dev:'',src:null})}
  ds.forEach(d=>deviceSheets(d).forEach(list=>list.forEach(c=>{const {p,s}=c,rel=isRelay(c);let K_=null;if(rel){ka++;K_='KA'+ka}
-  const RK={'0V':6.5,S:-2.4,C:2.4,'14':6,'24':7.6,'11':9.5},roles=wireRoles(d,p,s,rel,K_,pn).sort((a,c)=>(RK[a.r]??0)-(RK[c.r]??0));let cab='-';if(!p.free){w++;cab='W'+String(w).padStart(3,'0')}
+  const RK={'0V':6.5,S:-2.4,C:2.4,'14':6,'24':7.6,'11':10.8},roles=wireRoles(d,p,s,rel,K_,pn).sort((a,c)=>(RK[a.r]??0)-(RK[c.r]??0));let cab='-';if(!p.free){w++;cab='W'+String(w).padStart(3,'0')}
   const pt=p.n+(s.x&&p._t.length>1?'-'+s.x:''),strs=[];
   const nums=roles.map(r=>{const st=(r.r==='24'||r.r==='0V')&&/campo/.test(r.in)?'X0':'X1';strs.push(st);return put(st,{inn:r.in,out:(p.tag||p.n)+' · '+r.out,cab,pt,d:p.d||'',dev:d.name,...(/230 V~ campo/.test(r.in)?{src:'FL'}:{})})});
   let pe=null;if(roles.length&&isShielded(p,s))pe=put('PE',{inn:'barra PE',out:'schermo cavo '+cab+' ('+(p.tag||p.n)+')',cab,pt,d:'schermo collegato solo lato quadro',dev:d.name,src:null});
@@ -1236,7 +1283,7 @@ function panelWiring(pn){let w=0,ka=0,bw=0;const map={},rows=[],ST={X0:0,PE:0,X1
   fl230(pn).filter(o=>o.ig).forEach(o=>{w++;const cab='W'+String(w).padStart(3,'0'),pt='Alimentazione 230 V~',dd=o.p.tag+' · '+o.p.n;put('X0',{inn:o.f+' (fusibile '+String(o.a).replace('.',',')+' A)',out:o.p.tag+' · L 230 V~',cab,pt,d:dd,dev:o.p.tag,src:'FL'});put('X0',{inn:'barra N',out:o.p.tag+' · N',cab,pt,d:'',dev:o.p.tag,src:'FL'});put('PE',{inn:'barra PE',out:o.p.tag+' · PE',cab,pt,d:'conduttore di protezione',dev:o.p.tag,src:null})});
   return{map,rows,count:ST,buses}}
 function actWire(b,mx,y0,p,xA,xC){
- b.R(mx-6,y0,12,8,.35);b.T(mx,y0+5.4,'M',2.4,'c',true);[[mx-4,'1'],[mx,'2'],[mx+4,'3']].forEach(([x,t])=>b.T(x,y0-.8,t,1.3,'c',true));
+ b.R(mx-6,y0,12,8,.35);b.T(mx,y0+5.4,'M',2.4,'c',true);[[mx-4,'1'],[mx,'2'],[mx+4,'3']].forEach(([x,t])=>fT(b,x,y0-.8,t));
  b.L(mx-4,y0,mx-4,60.5);b.C(mx-4,60.5,.45,'MORSETTI');
  b.L(xA,91,xA,104);b.L(xA,104,mx,104);b.L(mx,104,mx,y0);
  if(xC!=null){b.L(xC,91,xC,106.5);b.L(xC,106.5,mx+4,106.5);b.L(mx+4,106.5,mx+4,y0)}
@@ -1268,18 +1315,20 @@ function drawCtl(d,list,pg,npg,gi,gn,WM,pnObj){const b=B(),m=LIB[d.model],pn=(pn
    if(vd){b.L(cx+3,58,cx+3,78);b.C(cx+3,58,.45,'MORSETTI');const pr=pair[p.id]||{},iA=pr.APRE,iC=pr.CHIUDE,adj=iA!=null&&iC!=null&&Math.abs(iA-iC)===1;
     if(s.x==='CHIUDE'){if(!adj){b.L(cx+6,91,cx+6,108);b.T(cx,112,'-> morsetto 3',1.4,'c');b.T(cx,114.5,'attuatore '+(p.tag||p.n).slice(0,12),1.4,'c')}}
     else{mx=s.x==='APRE'&&adj?(cols[iA].cx+cols[iC].cx)/2:cx;actWire(b,mx,y0,p,cx+6,s.x==='APRE'&&adj?cols[iC].cx+6:null);if(s.x==='APRE'&&!adj)b.T(cx+4,y0+11,'3 <- KA chiude',1.3)}}
-   else{b.L(cx+3,78,cx+3,76.5);b.L(cx+3,76.5,cx+9.5,76.5);b.L(cx+9.5,76.5,cx+9.5,cy);b.L(cx+9.5,cy,cx+7,cy);b.L(cx+6,91,cx+6,cy-5);if(p.spare){b.R(cx-7,cy-5,14,10,.3);b.T(cx,cy,'RISERVA',1.6,'c',true);b.T(cx,cy+3.4,'contatto KA',1.3,'c')}else symBox(b,cx,cy,p.k==='c_abil'?'ABIL':'TLR',p.k==='c_abil'?'macchina':'circ. comando')}}
-  else if(s.t==='AI'&&s.x==='FB'){b.L(xs,45,xs,cy-6);symBubble(b,cx,cy-2,'ZT');b.T(cx,cy+5,'filo 5 (U)',1.4,'c');b.T(cx,cy+7.5,'stesso cavo attuatore',1.3,'c')}
-  else if(s.t==='AI'){const act=!PASSIVE.has(p.k);b.L(xs,45,xs,cy-4.5);b.L(xc,yc,xc,cy-4.5);symSensor(b,cx,cy,LET[p.k]||'XT',act);if(act){b.L(cx+7.6,58,cx+7.6,cy-6);b.C(cx+7.6,58,.45,'MORSETTI')}}
-  else if(s.t==='DI'||s.t==='PULSE'){b.L(xs,45,xs,106);symContact(b,xs,106,(p.c||'NO')==='NC');b.L(xs,117,xs,120);b.L(xs,120,xc,120);b.L(xc,yc,xc,120);
+   else{b.L(cx+3,78,cx+3,76.5);b.L(cx+3,76.5,cx+10.8,76.5);b.L(cx+10.8,76.5,cx+10.8,cy);b.L(cx+10.8,cy,cx+7,cy);b.L(cx+6,91,cx+6,cy-5);if(p.spare){b.R(cx-7,cy-5,14,10,.3);b.T(cx,cy,'RISERVA',1.6,'c',true);b.T(cx,cy+3.4,'contatto KA',1.3,'c')}else{symBox(b,cx,cy,p.k==='c_abil'?'ABIL':'TLR',p.k==='c_abil'?'macchina':'circ. comando');fT(b,cx+5.5,cy-5.7,'1','r');fT(b,cx+8,cy-.7,'2','l')}}}
+  else if(s.t==='AI'&&s.x==='FB'){b.L(xs,45,xs,cy-6);symBubble(b,cx,cy-2,'ZT');fT(b,xs-.5,cy-6,'5','r');b.T(cx,cy+5,'filo 5 (U)',1.4,'c');b.T(cx,cy+7.5,'stesso cavo attuatore',1.3,'c')}
+  else if(s.t==='AI'){const act=!PASSIVE.has(p.k);b.L(xs,45,xs,cy-4.5);b.L(xc,yc,xc,cy-4.5);symSensor(b,cx,cy,LET[p.k]||'XT',act);if(act){b.L(cx+7.6,58,cx+7.6,cy-6);b.C(cx+7.6,58,.45,'MORSETTI');fT(b,cx+8.1,cy-6.6,'1','l');fT(b,xc+.5,cy-5.4,'2','l');fT(b,xs-.5,cy-5.4,'3','r')}else{fT(b,xs-.5,cy-5.4,'1','r');fT(b,xc+.5,cy-5.4,'2','l')}}
+  else if(s.t==='DI'||s.t==='PULSE'){b.L(xs,45,xs,106);symContact(b,xs,106,(p.c||'NO')==='NC');fT(b,xs+.6,107.6,'1','l');fT(b,xs-.5,119.4,'2','r');b.L(xs,117,xs,120);b.L(xs,120,xc,120);b.L(xc,yc,xc,120);
    if(s.t==='PULSE'){b.R(cx+3,106,8,6,.3);b.T(cx+7,109.8,'FQ',1.5,'c',true)}else symBubble(b,cx+6.5,109,LET[p.k]||'XS');b.D(xs-1.5,112,cx+3.1,109.5);b.T(cx,126,(p.c||'NO'),1.6,'c',true)}
-  else if(vd){b.L(xs,45,xs,y0);b.L(xc,yc,xc,y0);b.R(cx-7,y0,14,8,.35);b.T(cx,y0+5.4,'M',2.4,'c',true);b.T(xs,y0-.8,'3',1.3,'c',true);b.T(xc,y0-.8,'1',1.3,'c',true);b.T(cx+6,y0-.8,'2',1.3,'c',true);
+  else if(vd){b.L(xs,45,xs,y0);b.L(xc,yc,xc,y0);b.R(cx-7,y0,14,8,.35);b.T(cx,y0+5.4,'M',2.4,'c',true);fT(b,xs,y0-.8,'3');fT(b,xc,y0-.8,'1');fT(b,cx+6,y0-.8,'2');
    b.L(cx+6,58,cx+6,y0);b.C(cx+6,58,.45,'MORSETTI');b.L(cx,y0+8,cx,y0+10,.3,'SIMBOLI');if(p.k==='v')symValve(b,cx,y0+14,p.body);else symDamper(b,cx,y0+15)}
-  else{b.L(xs,45,xs,cy-5);b.L(xc,yc,xc,cy-5);symBox(b,cx,cy,/inv|velocit/i.test(p.n+' '+p.d)?'INV':p.k==='c_sp'?'SP':'Y',s.sig)}
+  else{b.L(xs,45,xs,cy-5);b.L(xc,yc,xc,cy-5);symBox(b,cx,cy,/inv|velocit/i.test(p.n+' '+p.d)?'INV':p.k==='c_sp'?'SP':'Y',s.sig);fT(b,xs-.5,cy-5.7,'1','r');fT(b,xc+.5,cy-5.7,'2','l')}
   /* morsetti X1 al confine quadro / campo */
-  const xOf=r=>r==='S'?xs:r==='C'?xc:r==='24'?(s.t==='AI'?cx+7.6:cx+6):r==='11'?cx+9.5:r==='14'?cx+6:r==='0V'?mx-4:cx;
-  const TX=W.roles.map(r=>xOf(r.r));if(isShielded(p,s)&&TX.length)symShield(b,Math.min(...TX)-1.6,Math.max(...TX)+1.6,101,104,W.pe?'PE:'+W.pe:'PE');W.roles.forEach((r,k)=>{const x=TX[k],t=String(W.nums[k]),stg=(W.strs||[])[k]||'X1';if(!k||((W.strs||[])[k-1]||'X1')!==stg){let j=k;while(j+1<TX.length&&((W.strs||[])[j+1]||'X1')===stg)j++;b.T((x+TX[j])/2,k?92.5:94.4,{X0:'X0 alim.',X1:'X1 funz.',X2:'X2 bus',PE:'PE'}[stg],1.05,'c',true)}const _=0,bw=t.length>2?3.6:3,nl=TX.some((o,j)=>j!==k&&o<x&&x-o<bw+.6),nr=TX.some((o,j)=>j!==k&&o>x&&o-x<bw+.6);
-   if(nl||nr){b.R(x-.9,95.4,1.8,2.8,.3,'MORSETTI');b.T(nr&&!nl?x-1.3:x+1.3,97.5,t,1.45,nr&&!nl?'r':'l',true)}else{b.R(x-bw/2,95.2,bw,3.2,.3,'MORSETTI');b.T(x,97.45,t,t.length>2?1.35:1.55,'c',true)}});
+  const xOf=r=>r==='S'?xs:r==='C'?xc:r==='24'?(s.t==='AI'?cx+7.6:cx+6):r==='11'?cx+10.8:r==='14'?cx+6:r==='0V'?mx-4:cx;
+  const TX=W.roles.map(r=>xOf(r.r));if(isShielded(p,s)&&TX.length)symShield(b,Math.min(...TX)-1.6,Math.max(...TX)+1.6,101,104,W.pe?'PE:'+W.pe:'PE');const ROW=TX.map(()=>0);TX.map((x,k)=>k).sort((a,c)=>TX[a]-TX[c]).forEach((k,i,o)=>{if(i&&ROW[o[i-1]]===0&&TX[k]-TX[o[i-1]]<2.8)ROW[k]=1});const up=ROW.some(v=>v);
+  W.roles.forEach((r,k)=>{const x=TX[k],t=String(W.nums[k]),stg=(W.strs||[])[k]||'X1';if(!k||((W.strs||[])[k-1]||'X1')!==stg){let j=k;while(j+1<TX.length&&((W.strs||[])[j+1]||'X1')===stg)j++;b.T((x+TX[j])/2,up?89.6:k?92.5:94.4,{X0:'X0 alim.',X1:'X1 funz.',X2:'X2 bus',PE:'PE'}[stg],1.05,'c',true)}
+   const dm=Math.min(99,...TX.filter((o,j)=>j!==k&&ROW[j]===ROW[k]).map(o=>Math.abs(o-x))),hw=Math.min(t.length>2?1.8:1.5,dm/2-.2),y=ROW[k]?91.2:95.2;let fs=t.length>2?1.35:1.55;fs=Math.max(1,Math.min(fs,(2*hw-.35)/(t.length*.556*1.4)));
+   b.R(x-hw,y,2*hw,3.2,.3,'MORSETTI',undefined,'#ffffff');b.it.push({k:'t',a:[x,y+1.6+fs*.5],t,h:fs,al:'c',b:true,rot:0,y:'TESTI'})});
   const nm=p.n+(s.x&&p._t.length>1?'-'+s.x:'');if(is230(p)&&(rel||p.k==='v'||p.k==='dm')){const f=(fl230(pnObj||{}).find(o=>o.p.id===p.id)||{});b.T(cx+9,74.6,(f.f||'FL')+' 230 V~',1.1,'r',true)}if(p.tag)b.T(cx,141,p.tag.slice(0,14),2,'c',true);
   const tp=p.k==='v'&&(p.act||'')==='3 punti flottante';
   b.T(cx-5.6,257,'Nome: '+nm.slice(0,44),2.2,'l',true,90);b.T(cx-2.4,257,'Descr.: '+(p.d||'').slice(0,52),1.9,'l',false,90);
@@ -1328,7 +1377,7 @@ function drawLegend(gi,gn){const b=B();frame(b,'Legenda','Simboli, sigle e conve
 /* alimentazione per quadro */
 /* ---------- Dimensionamento alimentazione (valori indicativi, modificabili per regolatore) ---------- */
 const VA_GRP={'CIPer Model 30 IO':6,'Cylon FLX':5,'O3-DIN moduli':4,'ECLYPSE VAV':12,'L-INX Automation Server':8,'L-IOB (LIOB-Connect / FT)':3,'L-IOB BACnet/IP':3,'Controller DALI':0,'modulo 6':15,'modulo 6 I/O':3,'Router 4G/LTE (accesso remoto)':6,'IQ5':20,'IQ5-IO':6,'Router BACnet':5,'Gateway Moxa MGate':6,'Switch industriali':6,'Gateway Seneca':4,'Gateway Intesis':5,'Gateway multiprotocollo':8,'Router KNX':3,'Master M-Bus':10,'Desigo PXC':20,'TX-I/O':3,'SpaceLogic MP-C':25,'SpaceLogic AS-P':20,'Moduli I/O centrali':5,'IP-IO':10,'IQ4':20,'IQ4/IO':4,'Niagara JACE':25,'IO-R':5,'Controllori EasyIO':18,'Neo EC (edge IP)':18,'Neo CW (Wi-Fi + IP)':18,'Neo RM':11,'Neo moduli I/O RS485':11,'Neo CM-485':2,'Neo SM (signal module)':6,'Metasys SNC':33,'Metasys supervisori':25,'CG General Purpose':14,'CV (VAV)':10,'XPM':14,'FEC':14,'FAC':14,'IOM':14,'Facility Explorer supervisori':25,'FX-PCG':14,'FX-PCA':14,'FX-PCV (VAV)':10,'FX-PCX':14,'ECLYPSE':15,'ECLYPSE moduli I/O':5,'ECB':15,'ECL (LON)':15,'ECx moduli':10};
-const vaOf=c=>{const m=LIB[c];if(!m)return 15;if(m.custom&&+m.va)return +m.va;if(/4911|600|650/.test(c))return Math.max(20,VA_GRP[m.grp]||15);return VA_GRP[m.grp]||15};
+const vaOf=c=>{const m=LIB[c];if(!m)return 15;if(m.custom&&+m.va)return +m.va;if(+m.va)return +m.va;if(/4911|600|650/.test(c))return Math.max(20,VA_GRP[m.grp]||15);return VA_GRP[m.grp]||15};
 const belVA=c=>{if(!c)return 5;const t=c.replace(/^(.)(.).*$/,'$1$2');if(/^TF/.test(c))return 2.5;if(/^LF/.test(c))return 5;if(/^NF/.test(c))return 7;if(/^AF/.test(c))return 10;if(/^LRQ/.test(c))return 2.5;
  return {L:2,N:3.5,S:4,G:6}[c[0]]||5};
 const is230=p=>!!p&&(p.v230==='230'||!!(p.bel&&BEL[p.bel]&&BEL[p.bel].v===230));
@@ -1338,14 +1387,14 @@ const STD_PSU=[30,60,75,120,150,240,480,960],STD_TR=[25,40,63,100,160,250,400,63
 const up=(v,L)=>L.find(x=>x>=v)||L[L.length-1];
 function powerCalc(pn){const ds=S.devices.filter(d=>d.panel===pn.id);const reg=ds.filter(d=>LIB[d.model].r!=='knx').map(d=>{const va=d.va!=null&&d.va!==''?+d.va:vaOf(d.model)+(d.exp||[]).reduce((s,c)=>s+vaOf(c),0);return{d,va}});
  let act=[],nRel=0,nTx=0;ds.forEach(d=>{assign(d);d.points.forEach(p=>{if((p.k==='v'||p.k==='dm')&&!is230(p)&&p._t.some(s=>s.x!=='CHIUDE'&&s.x!=='FB'))act.push(belVA(p.bel));p._t.forEach(s=>{if(isRelay({p,s}))nRel++;if(s.t==='AI'&&s.x!=='FB'&&!PASSIVE.has(p.k))nTx++})})});
- const psu=pn.ps==='PSU',vaAct=act.reduce((a,b)=>a+b,0),vaRel=nRel*1.5,vaTx=nTx*2,vaReg=reg.reduce((a,b)=>a+b.va,0),tot=vaReg+vaAct+vaRel+vaTx,res=tot*1.25,tr=up(res,psu?STD_PSU:STD_TR);
+ const psu=pn.ps==='PSU',vaAct=act.reduce((a,b)=>a+b,0),vaRel=nRel*1.5,vaTx=nTx*2,vaReg=reg.reduce((a,b)=>a+b.va,0)+doorOf(pn).filter(x=>x.ty==='hmi').reduce((a,x)=>a+(hmiOf(x).va||12),0),tot=vaReg+vaAct+vaRel+vaTx,res=tot*1.25,tr=up(res,psu?STD_PSU:STD_TR);
  const L230=fl230(pn),va230=L230.reduce((a,o)=>a+o.va,0),fz=va=>up(va/24*1.5,STD_F),Ip=(psu?tr/(230*.88*.6):tr/230)+va230/230,mcb=up(Math.max(2,Ip*(psu?1.5:2.5)),STD_MCB);
  return{L230,va230,psu,reg,nAct:act.length,vaAct,nRel,vaRel,nTx,vaTx,vaReg,tot,res,tr,fz,fu0:up(tr/24,STD_F),Ip,mcb,curve:!psu&&tr>250?'D':'C'}}
 function drawPower(pn,gi,gn){const b=B(),c=powerCalc(pn);frame(b,'Alimentazione '+pn.name,(pn.ps==='PSU'?'Alimentatore 24 V=':'Trasformatore 24 V~')+' · protezioni',pn.name,gi,gn);
  b.T(20,22,'ALIMENTAZIONE E PROTEZIONI QUADRO '+pn.name,3.2,'l',true);
  if(c.L230.length){/* dispositivi a 230 V~ in campo: un fusibile dedicato per ciascuno */const n=c.L230.length,x0=232,sp=Math.min(17,160/n);
   b.T(x0,30,'DISPOSITIVI 230 V~ IN CAMPO · FUSIBILI DEDICATI',2.2,'l',true);b.L(x0-4,36,x0+n*sp,36,.4);b.L(x0-4,39,x0+n*sp,39,.4);b.T(x0-5,36.6,'L',1.6,'r',true);b.T(x0-5,39.6,'N',1.6,'r',true);b.T(x0+n*sp+1,37.8,'da QF0 (a valle)',1.3);
-  c.L230.forEach((o,i)=>{const x=x0+3+i*sp;b.C(x,36,.45,'MORSETTI');b.L(x,36,x,43);b.R(x-1.6,43,3.2,7,.35);b.L(x,50,x,58);b.T(x+2.2,46,o.f,1.4,'l',true);b.T(x+2.2,48.6,String(o.a).replace('.',',')+' A',1.2);
+  c.L230.forEach((o,i)=>{const x=x0+3+i*sp;b.C(x,36,.45,'MORSETTI');b.L(x,36,x,43);b.R(x-1.6,43,3.2,7,.35,'SIMBOLI','#d32f2f');b.L(x,43,x,50,.25,'SIMBOLI','#d32f2f');b.L(x,50,x,58);b.T(x+2.2,46,o.f,1.4,'l',true,0,'TESTI','#d32f2f');b.T(x+2.2,48.6,String(o.a).replace('.',',')+' A',1.2);
    b.C(x+3,39,.45,'MORSETTI');b.L(x+3,39,x+3,58);b.T(x+1.5,61,(o.p.tag||o.p.n).slice(0,10),1.3,'c',true);b.T(x+1.5,63.6,'X0 L/N',1.1,'c')});
   b.T(x0,68,'Ogni dispositivo in campo alimentato a 230 V~ ha il suo fusibile: un guasto non toglie tensione agli altri.',1.25);b.T(x0,71,'Comandi: contatto KA tra fusibile e campo. Dispositivi integrati: alimentazione diretta da fusibile (morsetti X0 L/N + PE).',1.25)}
  /* linea 230 V */
@@ -1355,13 +1404,13 @@ function drawPower(pn,gi,gn){const b=B(),c=powerCalc(pn);frame(b,'Alimentazione 
  b.L(36,57,52,57,.3);b.R(52,54,8,9,.35);b.L(56,63,56,66,.3);b.L(53,66,59,66,.4);b.L(54,67,58,67,.3);b.D(42,66,53,66,.2,'CAVI');b.T(62,58,'SPD  scaricatore di sovratensione tipo 2+3 (consigliato)',1.9);
  b.L(30,60,30,64,.4);b.L(36,60,36,64,.4);if(c.psu){b.R(26,64,14,23,.45);b.L(26,87,40,64,.25,'SIMBOLI');b.T(29,70,'~',3,'c',true);b.T(37,84,'=',3,'c',true);b.L(33,87,33,90,.4)}else{b.L(30,64,36,64,.4);b.L(33,64,33,68,.4);b.C(33,73,5);b.C(33,82,5);b.L(33,87,33,90,.4)}
  b.T(46,74,c.psu?'G1  alimentatore switching 230 V~ / 24 V=  '+c.tr+' W':'TR1  trasformatore di sicurezza 230/24 V~  '+c.tr+' VA',2.3,'l',true);b.T(46,78.5,'carico calcolato '+c.tot.toFixed(0)+(c.psu?' W':' VA')+' + 25 % riserva = '+c.res.toFixed(0)+(c.psu?' W':' VA'),1.9);if(c.psu)b.T(46,82.5,'verificare che regolatori e attuatori accettino 24 V= (molti regolatori JCI/Distech sono 24 V~)',1.8);
- b.R(31,90,4,8,.35);b.T(46,95,'FU0  '+String(c.fu0).replace('.',',')+' A  (secondario)',1.9,'l',true);b.L(33,98,33,104,.4);
+ b.R(31,90,4,8,.35,'SIMBOLI','#d32f2f');b.L(33,90,33,98,.25,'SIMBOLI','#d32f2f');b.T(46,95,'FU0  '+String(c.fu0).replace('.',',')+' A  (secondario)',1.9,'l',true,0,'TESTI','#d32f2f');b.L(33,98,33,104,.4);
  b.L(33,104,398,104,.6);b.L(27,112,398,112,.6);b.L(27,88,27,112,.4);b.L(27,88,33,88,.4);b.T(400,103,c.psu?'+24 V=':'24 V~',2,'r',true);b.T(400,115.5,'0 V',2,'r',true);
  /* partenze */
  const F=[...c.reg.map(r=>({t:r.d.name,s:r.d.model+(r.d.exp.length?' +'+r.d.exp.length+' mod.':''),va:r.va})),
   ...(c.nAct?[{t:'Attuatori',s:c.nAct+' attuatori',va:c.vaAct}]:[]),...(c.nRel?[{t:'Relè KA',s:c.nRel+' bobine',va:c.vaRel}]:[]),...(c.nTx?[{t:'Trasmettitori',s:c.nTx+' TX attivi',va:c.vaTx}]:[])];
  const sp=Math.min(42,330/Math.max(1,F.length)),x0=66;
- F.forEach((f,i)=>{const x=x0+i*sp,fu=c.fz(f.va);b.L(x,104,x,118);b.R(x-2,118,4,9,.35);b.T(x-3,121.5,'F'+(i+1),1.9,'r',true);b.T(x-3,125.5,String(fu).replace('.',',')+' A',1.7,'r');
+ F.forEach((f,i)=>{const x=x0+i*sp,fu=c.fz(f.va);b.L(x,104,x,118);b.R(x-2,118,4,9,.35,'SIMBOLI','#d32f2f');b.L(x,118,x,127,.25,'SIMBOLI','#d32f2f');b.T(x-3,121.5,'F'+(i+1),1.9,'r',true,0,'TESTI','#d32f2f');b.T(x-3,125.5,String(fu).replace('.',',')+' A',1.7,'r');
   b.L(x,127,x,136);b.L(x+5,112,x+5,136);b.D(x+9,132,x+9,136,.25,'CAVI');
   b.R(x-4,136,Math.min(sp-3,38),20,.5,'MORSETTI');b.T(x-2.5,141.5,f.t.slice(0,Math.floor((sp-5)/1.3)),2.1,'l',true);b.T(x-2.5,146,f.s.slice(0,Math.floor((sp-5)/1.1)),1.6);b.T(x-2.5,150.5,f.va.toFixed(1).replace('.',',')+' VA',1.6);b.T(x-2.5,154.5,(c.psu?'+24  0V':'24~  0V')+'  PE',1.4)});
  b.D(42,132,x0+(F.length-1)*sp+9,132,.25,'CAVI');
@@ -1615,7 +1664,7 @@ function xlsx(){if(!window.XLSX){toast('Libreria Excel non caricata: riprova');r
   const dc={};L.ducts.filter(d=>d.w&&d.h).forEach(d=>{const z=(d.v?d.w:d.h)+' x 60',len=Math.round(d.v?d.h:d.w);(dc[z]=dc[z]||[]).push(len)});
   Object.entries(dc).forEach(([z,l])=>bom['CAN '+pn.id+z]={Categoria:Q+' · accessori',Codice:'Canalina '+z,Descrizione:l.length+' tratti, totale '+l.reduce((a,b)=>a+b,0)+' mm','Quantità':l.length});
   {const F=powerCalc(pn).L230;if(F.length){bom['FLH '+pn.id]={Categoria:Q+' · protezioni',Codice:'Portafusibile sezionabile 1P 5x20',Descrizione:'Portafusibili FL1…FL'+F.length+' per dispositivi in campo a 230 V~ (uno per dispositivo)','Quantità':F.length};const byA={};F.forEach(o=>byA[o.a]=(byA[o.a]||0)+1);Object.entries(byA).forEach(([a,q])=>bom['FLF '+pn.id+' '+a]={Categoria:Q+' · protezioni',Codice:'Fusibile 5x20 ritardato T '+String(a).replace('.',',')+' A',Descrizione:'Fusibile di protezione dispositivi in campo 230 V~','Quantità':q})}}
-  doorOf(pn).forEach(x=>{const k=x.ty+(DT[x.ty].col?' '+x.col:'')+' '+x.v;bom[k]=bom[k]||{Categoria:'Fronte quadro',Codice:DT[x.ty].pre+' Ø22',Descrizione:DT[x.ty].l+(DT[x.ty].col?' '+x.col:'')+' '+(x.v==='230'?'230 V~':'24 V'),'Quantità':0};bom[k]['Quantità']++})});
+  doorOf(pn).forEach(x=>{if(x.ty==='hmi'){const m=hmiOf(x),k='hmi '+x.m;bom[k]=bom[k]||{Categoria:'Fronte quadro',Codice:x.m||'Display',Descrizione:(BN[m.b]||m.b)+' · display touch '+String(m.in).replace('.',',')+'" · '+m.d,'Quantità':0};bom[k]['Quantità']++;return}const k=x.ty+(DT[x.ty].col?' '+x.col:'')+' '+x.v;bom[k]=bom[k]||{Categoria:'Fronte quadro',Codice:DT[x.ty].pre+' Ø22',Descrizione:DT[x.ty].l+(DT[x.ty].col?' '+x.col:'')+' '+(x.v==='230'?'230 V~':'24 V'),'Quantità':0};bom[k]['Quantità']++})});
  const wb2=XLSX.utils.json_to_sheet(Object.values(bom));wb2['!cols']=[{wch:26},{wch:18},{wch:48},{wch:10}];XLSX.utils.book_append_sheet(wb,wb2,'Distinta materiali');used.add('Distinta materiali');
  const net=S.devices.map(d=>{const n=netInfo(d);return{Quadro:(S.panels.find(p=>p.id===d.panel)||{}).name||'',Dispositivo:d.name,Modello:d.model,Rete:LIB[d.model].net,Indirizzo:d.addr,'Istanza BACnet':n.inst,Trunk:n.isMS?n.trunk:'LAN','Posizione':n.isMS?n.pos+' di '+n.n:'',EOL:n.eol,Baud:n.baud||'',Morsetti:n.term,Cavo:n.cable}});
  const wn=XLSX.utils.json_to_sheet(net);wn['!cols']=[{wch:12},{wch:16},{wch:12},{wch:14},{wch:14},{wch:10},{wch:14},{wch:10},{wch:6},{wch:8},{wch:16},{wch:44}];XLSX.utils.book_append_sheet(wb,wn,'Rete');used.add('Rete');
@@ -1628,7 +1677,7 @@ function xlsx(){if(!window.XLSX){toast('Libreria Excel non caricata: riprova');r
  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});dl(fname('.xlsx'),new Uint8Array(buf),'Excel pronto')}
 
 /* ---------- Dimensionamento, interno quadro, fronte porta ---------- */
-const DINW={'Metasys SNC':245,'Metasys supervisori':230,'CG General Purpose':150,'CV (VAV)':150,'XPM':110,'FEC':165,'FAC':165,'IOM':150,'Facility Explorer supervisori':230,'FX-PCG':150,'FX-PCA':165,'FX-PCV (VAV)':150,'FX-PCX':150,
+const DINW={'iSMA MAC36':160,'iSMA AAC20':160,'Moduli MINI RS485':53,'Moduli MINI IP':53,'Moduli MIX RS485':110,'Moduli MIX IP':110,'c-pro 3 micro / kilo':70,'c-pro 3 mega / giga':175,'c-pro 3 EXP':70,'c.pCO sistema':315,'Metasys SNC':245,'Metasys supervisori':230,'CG General Purpose':150,'CV (VAV)':150,'XPM':110,'FEC':165,'FAC':165,'IOM':150,'Facility Explorer supervisori':230,'FX-PCG':150,'FX-PCA':165,'FX-PCV (VAV)':150,'FX-PCX':150,
  'ECLYPSE':95,'ECLYPSE moduli I/O':95,'ECB':160,'ECL (LON)':160,'ECx moduli':160,'Desigo PXC':180,'TX-I/O':64,'SpaceLogic MP-C':190,'SpaceLogic AS-P':90,'Moduli I/O centrali':90,'IP-IO':110,'IQ5':215,'IQ5-IO':110,'IQ4':250,'IQ4/IO':110,
  'Niagara JACE':160,'IO-R':130,'Controllori EasyIO':160,'Neo EC (edge IP)':160,'Neo CW (Wi-Fi + IP)':160,'Neo RM':54,'Neo moduli I/O RS485':110,'Neo CM-485':36,'Neo SM (signal module)':90,
  'Router BACnet':72,'L-INX Automation Server':160,'L-IOB (LIOB-Connect / FT)':107,'L-IOB BACnet/IP':107,'Controller DALI':160,'modulo 6':120,'modulo 6 I/O':45,'Router 4G/LTE (accesso remoto)':85,'Gateway Moxa MGate':45,'Switch industriali':50,'Gateway Seneca':35,'Gateway Intesis':90,'Gateway multiprotocollo':105,'Router KNX':36,'Master M-Bus':105};
@@ -1636,7 +1685,7 @@ const devW=c=>{const x=DIMS[c];if(x)return x[0];return devW0(c)};
 const devW0=c=>{const m=LIB[c];if(!m)return 160;if(m.te)return m.te*18;if(m.wmm)return +m.wmm;if(/^PXC5/.test(c))return 90;if(/^PXC4/.test(c))return 130;return DINW[m.grp]||(m.r==='exp'?100:m.r==='gw'?70:160)};
 /* Dimensioni reali L x A x P (mm) da scheda tecnica (ds) o stimate sulla famiglia (st) */
 const DIMS={},dim=(list,w,h,d,src)=>list.split(' ').forEach(c=>DIMS[c]=[w,h,d,src||'ds']);
-dim('SNC2515 SNC1612',250,145,45.5);dim('SNE22000 SNE11000 SNE10500 SNE110L0',125,190,45.5);dim('NAE55',332,226,96.5);
+dim('SNC2515 SNC1612',250,145,45.5);DIMS['c.pCO Small']=[227.5,110,60,'ds'];['c.pCO Medium','c.pCO Large','c.pCO Extralarge'].forEach(c=>DIMS[c]=[315,110,60,'ds']);['c-pro 3 micro','c-pro 3 micro+','c-pro 3 kilo','c-pro 3 kilo+','c-pro 3 EXP micro','c-pro 3 EXP micro+','c-pro 3 EXP kilo','c-pro 3 EXP kilo+'].forEach(c=>DIMS[c]=[70,110,60,'st']);['c-pro 3 mega','c-pro 3 mega+'].forEach(c=>DIMS[c]=[175,110,60,'st']);dim('SNE22000 SNE11000 SNE10500 SNE110L0',125,190,45.5);dim('NAE55',332,226,96.5);
 dim('CGE09090 CGM09090',190,150,44.5);dim('CGE04060 CGM04060',152,150,44.5);dim('XPM09090',190,150,44.5,'st');dim('XPM04060 XPM18000',152,150,44.5,'st');
 dim('CVM03050 CVE03050',165,165,75,'st');dim('FEC1611 FEC1621 FX-PCG1611 FX-PCG1621',164,150,54);dim('FEC2611 FEC2621 FX-PCG2611 FX-PCG2621',190,150,54);
 dim('FAC2611 FAC2612 FX-PCA2611 FX-PCA2612',190,150,53);dim('FAC2513',190,150,53,'st');dim('FAC3611 FX-PCA3613',220,150,57.5);dim('FAC4911 FX-PCA4911',220,150,57.5,'st');
@@ -1652,6 +1701,8 @@ dim('MP-C-15A MP-C-18A MP-C-18B',153,110,64);dim('MP-C-24A',234,110,64);dim('MP-
 dim('IQ4E',192.5,116,58.5);dim('IQ4/IO/16DI IQ4/IO/8UIO IQ4/IO/8DO IQ4/IO/4DO',105,116,58.5);dim('IQ4/IO/8DI IQ4/IO/8UI IQ4/IO/4UIO IQ4/IO/8AO',70,116,58.5);
 dim('FW-14',191,104,44);dim('modu660-AS',92.6,100.9,59);dim('modu680-AS',92.6,100.9,59,'st');dim('modu630-RT',55.7,100,59,'st');
 dim('RUT240 RUT241',83,74,40);dim('ECY-VAV',139.93,200.61,94.04);dim('ECY-VAV-PoE',207.59,200.61,94.04);dim('LINX-153 LINX-154',159,100,75);dim('LINX-215',107,100,75);
+dim('iSMA-B-MAC36NL iSMA-B-MAC36NL-RS iSMA-B-MAC36NL-M iSMA-B-MAC36PRO iSMA-B-AAC20 iSMA-B-AAC20-LCD iSMA-B-AAC20-M iSMA-B-AAC20-LCD-M',158,110,62,'st');dim('iSMA-B-MIX38 iSMA-B-MIX38-IP iSMA-B-24I iSMA-B-24I-IP iSMA-B-12O-H iSMA-B-12O-H-IP RAC18-IP iSMA-B-FCU-HH iSMA-B-FCU-HL iSMA-B-FCU-LL',158,110,62,'st');
+dim('iSMA-B-MIX18 iSMA-B-MIX18-IP',106,110,62,'st');dim('iSMA-B-8I iSMA-B-8U iSMA-B-4I4O-H iSMA-B-4U4O-H iSMA-B-4U4A-H iSMA-B-4O-H iSMA-B-4TO-H iSMA-B-8I-IP iSMA-B-8U-IP iSMA-B-4I4O-H-IP iSMA-B-4U4O-H-IP iSMA-B-4U4A-H-IP iSMA-B-4O-H-IP iSMA-B-4TO-H-IP',37,110,62,'st');
 const devDim=c=>{const m=LIB[c]||{},x=DIMS[c];if(x)return{w:x[0],h:x[1],d:x[2],src:x[3]};if(m.custom&&+m.dw&&+m.dh)return{w:+m.dw,h:+m.dh,d:+m.dd||60,src:'ut'};
  if(m.te)return{w:m.te*18,h:90,d:68,src:'din'};
  if(/^modu6\\d\\d-IO/.test(c))return{w:+m.wmm||DINW[m.grp]||45,h:100,d:59,src:'st'};
@@ -1667,10 +1718,10 @@ function panelItems(pn){const it=[],ds=S.devices.filter(d=>d.panel===pn.id);if(!
  it.push({k:'QF0',t:'QF0',s:'MCB 2P '+c.mcb+' A',w:36,h:80,col:'#5b6573'},{k:'SPD',t:'SPD',s:'scaricatore',w:36,h:80,col:'#5b6573'});
  if(kx.psu)it.push({k:'QF1',t:'QF1',s:'MCB alim. KNX',w:18,h:80,col:'#5b6573'});
  if(c.reg.length)it.push(c.psu?{k:'G1',t:'G1',s:'alim. 24 V= '+c.tr+' W',w:psW(c.tr),h:95,col:'#3d4a5c'}:{k:'TR1',t:'TR1',s:'trasf. '+c.tr+' VA',w:trW(c.tr),h:95,col:'#3d4a5c'});
- const nF=c.reg.length?1+c.reg.length+(c.nAct?1:0)+(c.nRel?1:0)+(c.nTx?1:0):0;if(nF)it.push({k:'FU',t:'FU0-F'+(nF-1),s:nF+' portafusibili',w:Math.round(nF*8.2+10),h:70,col:'#7a5b2e',sub:nF,subw:8.2});
+ const nF=c.reg.length?1+c.reg.length+(c.nAct?1:0)+(c.nRel?1:0)+(c.nTx?1:0):0;if(nF)it.push({k:'FU',t:'FU0-F'+(nF-1),s:nF+' portafusibili',w:Math.round(nF*8.2+10),h:70,col:'#d32f2f',sub:nF,subw:8.2});
  ds.forEach(d=>{const m=LIB[d.model];const dd=devDim(d.model);it.push({k:d.id,mdl:d.model,t:d.name,s:d.model,w:+d.wmm||dd.w,h:+d.hmm||dd.h,dp:+d.dmm||dd.d,src:d.hmm||d.dmm||d.wmm?'utente':dd.src,col:m.r==='knx'?'#2e9e44':(HOUS[m.b]||['','','#0b57b7'])[2],dev:1});
   (d.exp||[]).forEach((x,i)=>{const xd=devDim(x);it.push({k:d.id+'#'+i,mdl:x,t:x,s:'modulo '+d.name,w:xd.w,h:xd.h,dp:xd.d,src:xd.src,col:(HOUS[(LIB[x]||{}).b]||['','','#6b7a90'])[2],dev:1})})});
- if(c.L230&&c.L230.length){const n=c.L230.length;it.push({k:'FL',t:'FL1-FL'+n,s:n+' portafusibili 230 V~',w:Math.round(n*8.2+10),h:70,col:'#8d4b00',sub:n,subw:8.2})}
+ if(c.L230&&c.L230.length){const n=c.L230.length;it.push({k:'FL',t:'FL1-FL'+n,s:n+' portafusibili 230 V~',w:Math.round(n*8.2+10),h:70,col:'#d32f2f',sub:n,subw:8.2})}
  Object.values(wr.map).filter(x=>x.ka).forEach(x=>it.push({k:x.ka,t:x.ka,s:x.dev+' '+x.pt,w:rt.w,h:rt.w<10?80:75,col:'#b4532a',rel:1}));
  const dbl=tbDouble(pn),lv=dbl?2:1,TC={X0:'#c62828',PE:'#2e9e44',X1:'#8a8f98',X2:'#f07c12'};
  STRIPS.forEach(st=>{const c=wr.count[st];if(!c)return;const nT=c+(st==='X1'?4:2),nb=Math.ceil(nT/lv);for(let i=0,k=1;i<nb;i+=60,k++){const n=Math.min(60,nb-i),f=i*lv+1,l=Math.min(nT,(i+n)*lv);
@@ -1682,7 +1733,7 @@ function ductSz(pn,id,def){const z=(pn.dsz||{})[id];if(z!=null&&z!=='auto')retur
 const DEPTHS=[150,200,250,300,400],RALS=[['RAL 7035','RAL 7035 grigio luce (standard)','#c5c7c4'],['RAL 7032','RAL 7032 grigio ghiaia','#b5b0a1'],['RAL 7016','RAL 7016 grigio antracite','#383e42'],['RAL 9005','RAL 9005 nero','#0e0e10'],['RAL 9010','RAL 9010 bianco puro','#f1ece1'],['RAL 9016','RAL 9016 bianco traffico','#f1f0ea'],['RAL 5010','RAL 5010 blu genziana','#0e4c92'],['RAL 7001','RAL 7001 grigio argento','#8a9597']];
 const ralHex=r=>(RALS.find(x=>x[0]===r)||[0,0,'#c5c7c4'])[2];
 const itemDepth=x=>x.dp?x.dp:x.rel?80:x.tb?50:/^(TR1)$/.test(x.k)?110:/^G1$/.test(x.k)?100:/^(QF|SPD)/.test(x.k)?70:/^FU/.test(x.k)?60:x.dev?75:70;
-const doorDepth=t=>t==='sbe'?75:t==='qs'?0:t==='hl'?45:55;
+const doorDepth=(t,x)=>t==='hmi'?(x?hmiOf(x).dp:45):t==='sbe'?75:t==='qs'?0:t==='hl'?45:55;
 /* canaline in automatico: se una è oltre il 50 % (niente riserva) passa alla misura successiva */
 const LCACHE=new Map();
 function layoutOf(pn){const key=JSON.stringify([pn,S.devices.filter(d=>d.panel===pn.id),S.spareW,S.tbFull]);const c=LCACHE.get(pn.id);if(c&&c.key===key)return c.L;
@@ -1708,7 +1759,7 @@ function layoutBase(pn){const it=panelItems(pn),res=pn.res==null||pn.res===''?30
  else if(pn.encl==='custom')g=geo(Math.max(200,+pn.ew||600),Math.max(200,+pn.eh||800));else g=geo(...pn.encl.split('x').map(Number));
  const pk=pack(g,pn.lay||null,g.u),cap=g.rows*g.u,occ=need/cap*100;
  const yA=m,yB=g.yEnd,ducts=[...g.dY.map(d=>({id:d.id,x:g.x0-6,y:d.y,w:g.u+12,h:d.h,v:0,def:dh})),{id:'vL',x:m,y:yA,w:g.dL,h:yB-yA,v:1,def:dv},{id:'vR',x:g.W-m-g.dR,y:yA,w:g.dR,h:yB-yA,v:1,def:dv}];
- const dComp=Math.max(0,...it.map(itemDepth)),dDoor=Math.max(0,...doorOf(pn).map(x=>doorDepth(x.ty))),dNeed=Math.ceil(rail+dComp+10+(dDoor?dDoor+10:35)),dA=DEPTHS.find(v=>v>=dNeed)||400,D=pn.ed&&pn.ed!=='auto'?+pn.ed:dA;
+ const dComp=Math.max(0,...it.map(itemDepth)),dDoor=Math.max(0,...doorOf(pn).map(x=>doorDepth(x.ty,x))),dNeed=Math.ceil(rail+dComp+10+(dDoor?dDoor+10:35)),dA=DEPTHS.find(v=>v>=dNeed)||400,D=pn.ed&&pn.ed!=='auto'?+pn.ed:dA;
  const floor=g.H>=1400,plA=g.H>=1800?100:0,plinth=pn.pl==null||pn.pl==='auto'?plA:+pn.pl,ral=pn.ral||'RAL 7035';
  return{...g,m,dh,dv,dhA,dvA,da,Z,pitch,pNeed,pShort,hMax,clr,rail,res,items:it,pos:pk.pos,over:pk.over,need,cap,occ,auto,free:cap-need,ok:!pk.over.length&&occ<=100/(1+res/100)+.5,ducts,
   D,dA,dNeed,dComp,dDoor,dShort:D<dNeed,floor,plinth,plA,ral,railY:r=>g.rails[r],itemH:x=>x.h}}
@@ -1728,19 +1779,34 @@ function frontSVG(pn,L){const{W,H,rows,u,x0,m}=L;let s=`<rect x="1" y="1" width=
   `<text x="${x+w/2}" y="${y+h/2+4}" ${d.v?`transform="rotate(-90 ${x+w/2} ${y+h/2})"`:''} font-size="${o?8:11}" text-anchor="middle" fill="#3d4652">${lab}</text><title>Tocca per cambiare misura o togliere questa canalina</title></g>`});
  for(let r=0;r<rows;r++){const y=L.railY(r);s+=`<rect x="${x0}" y="${y-17.5}" width="${u}" height="35" fill="#c9ced4" stroke="#9aa3ad"/><line x1="${x0}" y1="${y-11}" x2="${x0+u}" y2="${y-11}" stroke="#9aa3ad"/><line x1="${x0}" y1="${y+11}" x2="${x0+u}" y2="${y+11}" stroke="#9aa3ad"/><text x="${x0-4}" y="${y+5}" font-size="13" text-anchor="end" font-weight="700" fill="#56606b">G${r+1}</text>`}
  s+=`<rect x="${x0}" y="${H-m-4}" width="${Math.min(u,300)}" height="10" fill="#c8a24a" stroke="#8a6d23"/><text x="${x0+Math.min(u,300)+6}" y="${H-m+5}" font-size="10" fill="#56606b">barra PE</text>`;
- L.items.forEach(x=>{const p=L.pos[x.k];if(!p)return;const h=L.itemH(x),y=L.railY(p.r)-h/2;s+=`<g class="pit${x.dev?' pdev':''}" data-k="${esc(x.k)}" transform="translate(${x0+p.x},${y})">${itemSVG(x,h)}</g>`});
+ L.items.forEach(x=>{const p=L.pos[x.k];if(!p)return;const h=L.itemH(x),y=L.railY(p.r)-h/2;s+=`<g class="pit${x.dev?' pdev':''}${frontSel&&!frontSel.door&&frontSel.k===x.k?' sel':''}" data-k="${esc(x.k)}" transform="translate(${x0+p.x},${y})">${itemSVG(x,h)}</g>`});
  s+=`<text x="${W/2}" y="${H+22}" font-size="14" text-anchor="middle" fill="#56606b">${W} mm</text><text x="${W+18}" y="${H/2}" font-size="14" text-anchor="middle" fill="#56606b" transform="rotate(90 ${W+18} ${H/2})">${H} mm · P ${L.D} mm</text>`;
  return`<svg id="lay" viewBox="0 -4 ${W+40} ${H+34}" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Arial,sans-serif">${s}</svg>`}
 /* fronte porta: spie, selettori, pulsanti */
+/* ---------- Display touch / pannelli operatore per il fronte quadro (misure * = stimate, verifica la dima di foratura) ---------- */
+const HMI={},hmi=(b,list)=>list.forEach(([c,inch,d,w,h,dp,va,src])=>HMI[c]={b,in:inch,d,w,h,dp,va,src:src||'st'});
+hmi('iSMA',[['iSMA-D-PA7-B',7,'Pannello industriale 7" Android 14 con iC SmartView, per controllori IP con web server (MAC36, AAC20, JACE) · alimentatore 24 V= dedicato',200,146,40,12],['iSMA-D-PA7C-B1',7,'Panel PC 7" Android, 1024x600, per grafiche web Niagara (MAC36NL, JACE)',200,146,40,12],['iSMA-D-PA10C-B1',10.1,'Panel PC 10,1" Android, touch capacitivo, kiosk mode',270,180,40,15],['iSMA-D-PA15C-B1',15,'Panel PC 15" Android, cornice in alluminio',390,255,45,25]]);
+hmi('EVCO',[['EPCL00X4',7,'EPcolor L: interfaccia programmabile 7" TFT touch per c-pro 3 (Gui-PRO), Modbus · da retro quadro',200,140,40,8],['EPCL01X4',7,'EPcolor L: interfaccia 7" TFT touch per c-pro 3, versione da incasso a parete',200,140,40,8],['EPCM01X4',5,'EPcolor M: interfaccia 5" TFT touch per c-pro 3',150,100,35,6],['EPCJ01X4',3.5,'EPcolor S: interfaccia 3,5" TFT touch per c-pro 3',118,111,35,5],['EPV4CBR',3.5,'Vcolor: terminale remoto touch 320x240 per c-pro 3, CAN / Modbus',118,111,40,5,'ds']]);
+hmi('Carel',[['PGDT07000F',7,'pGD Touch 7" (PGDT07000F…): terminale grafico touch per pCO / c.pCO, Ethernet + pLAN',200,146,40,12],['PGDT04000F',4.3,'pGD Touch 4,3" (PGDT04000F…): terminale touch per pCO / c.pCO',130,105,35,6]]);
+hmi('Siemens',[['PXM30.E',7,'Desigo touch panel BACnet/IP 7" con web server integrato, 1024x600, 24 V~/=',200,146,45,15],['PXM30-1',7,'Desigo touch panel client TCP/IP 7" (per web server PXG3.W)',200,146,45,15],['PXM40.E',10.1,'Desigo touch panel BACnet/IP 10,1" con web server, 1280x800',270,190,45,18],['PXM50.E',15.6,'Desigo touch panel BACnet/IP 15,6" con web server, 1366x768',400,260,50,25]]);
+hmi('EasyIO',[['SystemView 7',7,'Pannello touch 7" Android (EasyIO / Johnson Controls) per web server, Wi-Fi + Ethernet · alimentatore 12 V 1,5 A escluso, staffa SH-Systemview7',190,120,30,18]]);
+hmi('Distech',[['HORYZON-R7',7,'Display touch resistivo 7" 800x480 per ECLYPSE / EC-Net, montaggio a pannello IP65 (verifica disponibilità: sostituito da Eclypse Display)',200,146,40,12],['ECY-Display-10',10.1,'Eclypse Display 10,1" IP, touch capacitivo multi-touch, kit di montaggio a pannello',270,180,40,15]]);
+hmi('Altro',[['Seneca VISUAL2',7,'Seneca: pannello HMI touch 7" 800x480, 24 V= 350 mA',200,146,40,9]]);
+const hmiOf=it=>HMI[it&&it.m]||{b:'Altro',in:7,d:'Display touch 7"',w:200,h:146,dp:45,va:12,src:'st'};
+const tagY=it=>it.ty==='hmi'?hmiOf(it).h/2+8:it.ty==='qs'||it.ty==='sbe'?38:26;
+function hmiAdd(c,pid){pid=pid||(view==='quadro'&&S.panels.some(p=>p.id===curPanel)?curPanel:null)||(S.devices.length?dev().panel:null)||(S.panels[0]&&S.panels[0].id);let tag='';
+ commit(()=>{if(!pid){pid=uid();S.panels.push({id:pid,name:'QE-1'})}const P=S.panels.find(q=>q.id===pid);let n=1;while(S.panels.some(q=>doorOf(q).some(x=>x.tag==='HMI'+n)))n++;tag='HMI'+n;doorOf(P).push({id:uid(),ty:'hmi',m:c,tag,d:'Pannello operatore',v:'24',link:''});curPanel=pid});
+ view='quadro';frontTab='door';frontOpen=true;frontSel=null;try{localStorage.setItem(KEY+'-v',view)}catch(_){}render();toast(tag+' '+c+' aggiunto sulla porta di '+(S.panels.find(p=>p.id===pid)||{}).name+' · trascinalo per posizionarlo')}
 const DT={hl:{l:'Spia luminosa',pre:'HL',col:1},sa2:{l:'Selettore 2 posizioni 0-1',pre:'SA',pos:['0','1']},sa3:{l:'Selettore 3 posizioni MAN-0-AUT',pre:'SA',pos:['MAN','0','AUT']},sak:{l:'Selettore a chiave 0-1',pre:'SA',pos:['0','1']},
- sbno:{l:'Pulsante NA (marcia / reset)',pre:'SB',col:1},sbnc:{l:'Pulsante NC (arresto)',pre:'SB',col:1},sbe:{l:'Pulsante di emergenza a fungo',pre:'SB'},qs:{l:'Interruttore generale bloccoporta',pre:'QS'}};
+ sbno:{l:'Pulsante NA (marcia / reset)',pre:'SB',col:1},sbnc:{l:'Pulsante NC (arresto)',pre:'SB',col:1},sbe:{l:'Pulsante di emergenza a fungo',pre:'SB'},qs:{l:'Interruttore generale bloccoporta',pre:'QS'},hmi:{l:'Display touch / pannello operatore',pre:'HMI'}};
 const HCOL={verde:'#2e9e44',rosso:'#e53935',giallo:'#f2c200',bianco:'#f4f4f4',blu:'#1e63c8',nero:'#222'};
 const doorOf=pn=>pn.door||(pn.door=[]);
 function doorPts(pn){const o=[];S.devices.filter(d=>d.panel===pn.id).forEach(d=>d.points.forEach(p=>o.push({v:d.id+'|'+p.id,d,p,l:d.name+' · '+(p.n||'')+' ('+p._t.map(s=>s.lab||s.t).join(', ')+')'})));return o}
 function doorLink(pn,x){if(!x.link||x.link==='pwr')return null;const[di,pi]=x.link.split('|'),d=S.devices.find(y=>y.id===di),p=d&&d.points.find(y=>y.id===pi);return p?{d,p}:null}
 const doorRef=(dId,pId)=>S.panels.flatMap(pn=>doorOf(pn).filter(x=>x.link===dId+'|'+pId).map(x=>x.tag));
-function doorPos(pn,W,H){const items=doorOf(pn),pos={};let x=70,y=150;items.forEach(it=>{if(it.x!=null&&it.y!=null&&it.x<W&&it.y<H){pos[it.id]={x:it.x,y:it.y};return}pos[it.id]={x,y};x+=70;if(x>W-50){x=70;y+=95}});return pos}
+function doorPos(pn,W,H){const items=doorOf(pn),pos={};let lx=40,ty=110,rowH=95;items.forEach(it=>{if(it.x!=null&&it.y!=null&&it.x<W&&it.y<H){pos[it.id]={x:it.x,y:it.y};return}const hm=it.ty==='hmi'&&hmiOf(it),w=hm?hm.w:60,hh=hm?hm.h:80;if(lx+w>W-30&&lx>40){lx=40;ty+=rowH;rowH=95}pos[it.id]={x:lx+w/2,y:ty+hh/2};lx+=w+10;rowH=Math.max(rowH,hh+(hm?45:15))});return pos}
 function doorSym(it){const t=it.ty,c=HCOL[it.col]||'#2e9e44';
+ if(t==='hmi'){const m=hmiOf(it),w=m.w,h=m.h,b=Math.max(8,Math.min(14,w*.06));return`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="6" fill="#1d2330" stroke="#0b0f16" stroke-width="2"/><rect x="${-w/2+b}" y="${-h/2+b}" width="${w-2*b}" height="${h-2*b}" rx="2" fill="#2f6fd6"/><rect x="${-w/2+b+6}" y="${-h/2+b+6}" width="${(w-2*b)*.38}" height="${(h-2*b)*.3}" rx="3" fill="#fff" opacity=".85"/><rect x="${-w/2+b+6}" y="${-h/2+b+12+(h-2*b)*.3}" width="${(w-2*b)*.38}" height="${(h-2*b)*.3}" rx="3" fill="#fff" opacity=".55"/><polyline points="${[0,1,2,3,4].map(i=>(b-w/2+(w-2*b)*(.5+i*.11))+','+(-h/2+b+(h-2*b)*[.55,.35,.45,.25,.38][i])).join(' ')}" fill="none" stroke="#4ade80" stroke-width="3"/><text y="${h/2-b-6}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">${esc(it.m||'HMI')} · ${String(m.in).replace('.',',')}\"</text>`}
  if(t==='qs')return`<rect x="-34" y="-34" width="68" height="68" rx="4" fill="#f2c200" stroke="#7a6200"/><circle r="22" fill="#e53935" stroke="#7a1010"/><rect x="-6" y="-30" width="12" height="40" rx="4" fill="#c62828" stroke="#7a1010"/><text y="28" font-size="9" text-anchor="middle" font-weight="700">0   I</text>`;
  if(t==='sbe')return`<circle r="30" fill="#f2c200" stroke="#7a6200"/><circle r="19" fill="#e53935" stroke="#7a1010" stroke-width="2"/><circle r="12" fill="#ef5350"/>`;
  let s=`<circle r="15" fill="#d0d4d9" stroke="#56606b" stroke-width="1.5"/>`;
@@ -1758,9 +1824,9 @@ function doorSVG(pn,L){const{W,H,D}=L,pos=doorPos(pn,W,H),pl=L.plinth,rc=ralHex(
  s+=`<rect x="${sx}" y="1" width="${D}" height="${H-2}" fill="${rc}" stroke="#3d4652" stroke-width="2"/><line x1="${sx+D-18}" y1="1" x2="${sx+D-18}" y2="${H-1}" stroke="#3d4652" stroke-dasharray="6 4"/>`+(pl?`<rect x="${sx}" y="${H}" width="${D}" height="${pl}" fill="#2b2f33"/>`:'')+
   `<text x="${sx+D/2}" y="-10" font-size="13" text-anchor="middle" fill="#56606b">vista laterale</text><text x="${sx+D/2}" y="${H+pl+22}" font-size="14" text-anchor="middle" fill="#56606b">P ${D} mm</text>`;
  s+=`<text x="${W/2}" y="${H+pl+22}" font-size="14" text-anchor="middle" fill="#56606b">${W} mm · ${esc(L.ral)}</text><text x="-16" y="${(H+pl)/2}" font-size="14" text-anchor="middle" fill="#56606b" transform="rotate(-90 -16 ${(H+pl)/2})">${H}${pl?' + '+pl:''} mm</text>`;
- doorOf(pn).forEach(it=>{const p=pos[it.id],lk=doorLink(pn,it);s+=`<g class="pdr" data-id="${it.id}" transform="translate(${p.x},${p.y})">${doorSym(it)}<rect x="-30" y="${it.ty==='qs'||it.ty==='sbe'?38:26}" width="60" height="20" fill="#fff" stroke="#333"/><text y="${it.ty==='qs'||it.ty==='sbe'?47:35}" font-size="8" font-weight="700" text-anchor="middle">${esc(it.tag)}</text><text y="${it.ty==='qs'||it.ty==='sbe'?55:43}" font-size="6.5" text-anchor="middle">${esc((it.d||'').slice(0,18))}</text><title>${esc(it.tag+' · '+DT[it.ty].l+(it.d?' · '+it.d:'')+(lk?' · '+lk.d.name+' '+lk.p.n:'')+' · tocca per aprire lo schema')}</title></g>`});
+ doorOf(pn).forEach(it=>{const p=pos[it.id],lk=doorLink(pn,it);s+=`<g class="pdr${frontSel&&frontSel.door&&frontSel.k===it.id?' sel':''}" data-id="${it.id}" transform="translate(${p.x},${p.y})">${doorSym(it)}<rect x="-30" y="${tagY(it)}" width="60" height="20" fill="#fff" stroke="#333"/><text y="${tagY(it)+9}" font-size="8" font-weight="700" text-anchor="middle">${esc(it.tag)}</text><text y="${tagY(it)+17}" font-size="6.5" text-anchor="middle">${esc((it.d||'').slice(0,18))}</text><title>${esc(it.tag+' · '+DT[it.ty].l+(it.d?' · '+it.d:'')+(lk?' · '+lk.d.name+' '+lk.p.n:'')+' · tocca per aprire lo schema')}</title></g>`});
  return`<svg id="door" viewBox="-36 -30 ${W+D+120} ${H+pl+64}" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Arial,sans-serif">${s}</svg>`}
-let frontOpen=true,frontTab='int',drag=null,frontZ=1,frontFull=false;
+let frontOpen=true,frontTab='int',drag=null,frontZ=1,frontFull=false,frontSel=null;
 function vFront(pn){const L=layoutOf(pn),kx=knxCalc(pn),sel=pn.encl||'auto',A=ENCL.map(([w,h])=>[w+'x'+h,w+' × '+h+' mm']),D=[['auto','Automatica'],...DUCTS.map(v=>[String(v),v+' × 60 mm'])];
  const st=(L.over.length?`<p class="msg e">${L.over.length} componenti non entrano (${esc(L.over.map(x=>x.t).join(', ').slice(0,200))}): scegli una carpenteria più grande, canaline più piccole o un passo tra le guide minore.</p>`:L.occ>100/(1+L.res/100)+.5?`<p class="msg w">Occupazione ${L.occ.toFixed(0)} %: la riserva richiesta del ${L.res} % non è rispettata.</p>`:'')+(L.dShort?`<p class="msg w">Profondità ${L.D} mm insufficiente: servono almeno ${L.dNeed} mm (componenti ${L.dComp} mm + piastra${L.dDoor?' + elementi sulla porta '+L.dDoor+' mm':''}).</p>`:'');
  const nKA=L.items.filter(x=>x.rel).length,dr=doorOf(pn),hc=L.H>=1400?'a pavimento':'a parete';
@@ -1779,8 +1845,8 @@ function vFront(pn){const L=layoutOf(pn),kx=knxCalc(pn),sel=pn.encl||'auto',A=EN
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:10px 0"><div class="stat"><small>Carpenteria ${hc}</small><b>${L.W} × ${L.H} × ${L.D} mm</b></div><div class="stat"><small>Colore / zoccolo</small><b>${esc(L.ral)} · ${L.plinth?L.plinth+' mm':'no'}</b></div><div class="stat"><small>Guide DIN</small><b>${L.rows} × ${Math.round(L.u)} mm</b></div><div class="stat"><small>Spazio occupato</small><b>${Math.round(L.need)} mm · ${L.occ.toFixed(0)} %</b></div><div class="stat"><small>Spazio libero</small><b>${Math.max(0,Math.round(L.free))} mm</b></div><div class="stat"><small>Relè KA</small><b>${nKA}</b></div></div>
  ${kx.ds.length?`<div class="row" style="align-items:flex-end"><p class="hint" style="flex:1 1 260px;margin:0">Bus KNX: ${kx.n} dispositivi nel quadro · carico stimato <b>${kx.load} mA</b> · alimentatori <b>${kx.psu||0} mA</b>${!kx.psu?' · <b style="color:var(--bad)">manca l\'alimentatore KNX (consigliato '+kx.sug+' mA)</b>':kx.load>kx.psu*.8?' · <b style="color:var(--bad)">alimentatore sottodimensionato (consigliato '+kx.sug+' mA)</b>':' · OK'}</p><label class="f" style="flex:0 1 200px">Carico KNX in campo mA<input type="number" min="0" step="10" data-pf="kfield" data-pid="${pn.id}" value="${esc(pn.kfield||0)}"></label></div>`:''}
  ${st}<div class="row" style="justify-content:space-between;align-items:center;margin:6px 0 8px"><div class="qtabs" style="margin:0"><button class="qt${frontTab==='int'?' on':''}" data-a="ftab" data-id="int">Interno quadro</button><button class="qt${frontTab==='wire'?' on':''}" data-a="ftab" data-id="wire">Collegamenti e canaline</button><button class="qt${frontTab==='3d'?' on':''}" data-a="ftab" data-id="3d">Vista 3D</button><button class="qt${frontTab==='door'?' on':''}" data-a="ftab" data-id="door">Fronte porta <small>${dr.length}</small></button></div>${zb}</div>
- ${frontTab==='wire'?wireView(pn,L):frontTab==='3d'?view3D(pn,L):frontTab==='int'?`<p class="hint"><b>Tocca</b> un componente per aprire il suo schema elettrico; <b>trascinalo</b> per spostarlo sulla guida o su un'altra guida.</p><div class="front" style="--fz:${frontZ}">${frontSVG(pn,L)}</div>`
- :`<div class="row" style="justify-content:space-between;align-items:center"><p class="hint" style="margin:0;flex:1 1 260px"><b>Tocca</b> un elemento per aprire lo schema "Comandi e segnalazioni", <b>trascinalo</b> per spostarlo; modificalo dall'elenco qui sotto.</p><button class="btn" data-a="dooradd" data-id="${pn.id}">+ Spia / selettore / pulsante</button></div>
+ ${frontTab==='wire'?wireView(pn,L):frontTab==='3d'?view3D(pn,L):frontTab==='int'?`<p class="hint"><b>Tocca</b> un componente per selezionarlo e spostarlo con i pulsanti (o con le frecce della tastiera); <b>trascinalo</b> per spostarlo sulla guida o su un'altra guida. Se lo lasci sopra un altro componente, i due si scambiano di posto.</p>${selBar(pn,L)}<div class="front" style="--fz:${frontZ}">${frontSVG(pn,L)}</div>`
+ :`<div class="row" style="justify-content:space-between;align-items:center"><p class="hint" style="margin:0;flex:1 1 260px"><b>Tocca</b> un elemento per selezionarlo (frecce per spostarlo, apri schema, modifica), <b>trascinalo</b> per spostarlo; i display touch da 7" e 10" sono nella libreria di ogni produttore.</p><div class="row" style="gap:6px"><button class="btn" data-a="dooradd" data-id="${pn.id}">+ Spia / selettore / pulsante</button><button class="btn" data-a="hmiadd" data-id="${pn.id}">+ Display touch</button></div></div>${selBar(pn,L)}
  ${dr.length?`<div class="dlist">${dr.map(x=>{const lk=doorLink(pn,x);return`<button class="dchip" data-a="dooredit" data-id="${x.id}"><b>${esc(x.tag)}</b> ${esc(DT[x.ty].l)}${x.d?' · '+esc(x.d):''}<span>${x.link==='pwr'?'presenza tensione':lk?esc(lk.d.name+' · '+lk.p.n):'non collegato'} · modifica</span></button>`}).join('')}</div>`:''}<div class="front" style="--fz:${frontZ}">${doorSVG(pn,L)}</div>`}</details></section>`}
 /* ---------- collegamenti interni e riempimento canaline ---------- */
 /* tutti i collegamenti dello schema dentro il quadro, filo per filo */
@@ -1902,38 +1968,71 @@ function goRef(pn,key,door){const sh=allSheets(S.devices.map(d=>d.id));let i=-1,
 function focusViewer(){const f=vwFocus;vwFocus=null;if(!f)return;const sv=document.querySelector('#viewer .vp svg');if(!sv)return;let first=null;
  sv.querySelectorAll('text').forEach(t=>{const c=t.textContent;if(c===f||c.startsWith(f+' ')||c.startsWith(f+'  ')){const b=t.getBBox(),r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('x',b.x-1.2);r.setAttribute('y',b.y-.8);r.setAttribute('width',b.width+2.4);r.setAttribute('height',b.height+1.6);r.setAttribute('rx',1);r.setAttribute('fill','#ffd54f');r.setAttribute('fill-opacity','.75');r.setAttribute('stroke','#e65100');r.setAttribute('stroke-width','.4');if(t.getAttribute('transform'))r.setAttribute('transform',t.getAttribute('transform'));t.parentNode.insertBefore(r,t);first=first||r}});
  if(first){vwZ=2;zoomV();setTimeout(()=>first.scrollIntoView({block:'center',inline:'center'}),60)}}
-function doorDlg(pn,id){const ex=doorOf(pn).find(x=>x.id===id),it=ex?{...ex}:{ty:'hl',col:'verde',v:'24',link:''};const pts=doorPts(pn);
+function doorDlg(pn,id,ty0){const ex=doorOf(pn).find(x=>x.id===id),it=ex?{...ex}:{ty:ty0||'hl',col:'verde',v:'24',link:'',m:ty0==='hmi'?'iSMA-D-PA7-B':undefined};const pts=doorPts(pn);
  const nextTag=t=>{const pre=DT[t].pre;let n=1;while(S.panels.some(q=>doorOf(q).some(x=>x.tag===pre+n&&x.id!==id)))n++;return pre+n};
  dlg.innerHTML=`<form method="dialog"><div class="dh"><h3>${ex?'Modifica '+esc(ex.tag):'Nuovo elemento sulla porta'}</h3><button class="btn sec sm" value="x">Chiudi</button></div><div class="db">
  <label class="f">Tipo<select id="dd-t">${opts(Object.entries(DT).map(([k,v])=>[k,v.l]),it.ty)}</select></label>
+ <label class="f" id="dd-mw" style="display:${it.ty==='hmi'?'grid':'none'}">Modello display<select id="dd-m">${opts(Object.entries(HMI).map(([c,m])=>[c,(BN[m.b]||m.b)+' · '+c+' · '+String(m.in).replace('.',',')+'"']),it.m||'iSMA-D-PA7-B')}</select></label>
  <div class="grid"><label class="f">Sigla<input id="dd-g" value="${esc(it.tag||nextTag(it.ty))}"></label><label class="f">Colore<select id="dd-c">${opts(Object.keys(HCOL),it.col||'verde')}</select></label></div>
  <label class="f">Descrizione (targhetta)<input id="dd-d" value="${esc(it.d||'')}" placeholder="es. Marcia ventilatore, Allarme generale"></label>
  <label class="f">Tensione circuito<select id="dd-v">${opts([['24','24 V (da trasformatore / alimentatore quadro)'],['230','230 V~']],it.v||'24')}</select></label>
  <label class="f">Collegamento<select id="dd-l">${opts([['','Non collegato'],['pwr','Presenza tensione (solo spie)'],...pts.map(o=>[o.v,o.l])],it.link||'')}</select></label>
  <p class="hint">Esempi: spia collegata a un comando = accesa insieme al relè KA; selettore MAN-0-AUT collegato a un comando = inserito sul comando in campo; selettore o pulsante collegato a un ingresso digitale = contatto verso il regolatore.</p></div>
  <div class="df">${ex?'<button class="btn warn" value="del">Elimina</button>':''}<button class="btn" value="ok">Salva</button></div></form>`;
- const $=q=>dlg.querySelector(q);$('#dd-t').onchange=()=>{if(!ex)$('#dd-g').value=nextTag($('#dd-t').value)};
+ const $=q=>dlg.querySelector(q);$('#dd-t').onchange=()=>{if(!ex)$('#dd-g').value=nextTag($('#dd-t').value);$('#dd-mw').style.display=$('#dd-t').value==='hmi'?'grid':'none'};
  dlg.querySelector('form').onsubmit=ev=>{const v=ev.submitter&&ev.submitter.value;if(!v||v==='x')return;
   commit(()=>{const P=S.panels.find(q=>q.id===pn.id),D=doorOf(P);if(v==='del'){P.door=D.filter(x=>x.id!==id);return}
-   const o={id:id||uid(),ty:$('#dd-t').value,tag:$('#dd-g').value.trim()||nextTag($('#dd-t').value),col:$('#dd-c').value,d:$('#dd-d').value.trim(),v:$('#dd-v').value,link:$('#dd-l').value};
+   const o={id:id||uid(),ty:$('#dd-t').value,tag:$('#dd-g').value.trim()||nextTag($('#dd-t').value),col:$('#dd-c').value,d:$('#dd-d').value.trim(),v:$('#dd-v').value,link:$('#dd-t').value==='hmi'?'':$('#dd-l').value,m:$('#dd-t').value==='hmi'?$('#dd-m').value:undefined};
    if(ex){Object.assign(D.find(x=>x.id===id),o)}else D.push(o)})};
  dlg.showModal()}
+function selBar(pn,L){if(!frontSel)return'';
+ if(frontSel.door){if(frontTab!=='door')return'';const it=doorOf(pn).find(x=>x.id===frontSel.k);if(!it)return'';const p=doorPos(pn,L.W,L.H)[it.id];
+  return`<div class="selbar"><b>${esc(it.tag)}</b><span class="hint">${esc(it.ty==='hmi'?'Display '+(it.m||''):DT[it.ty].l)} · x ${Math.round(p.x)} · y ${Math.round(p.y)} mm</span><button class="btn sec sm" data-a="mv" data-id="dl" aria-label="Sinistra">◀</button><button class="btn sec sm" data-a="mv" data-id="du" aria-label="Su">▲</button><button class="btn sec sm" data-a="mv" data-id="dd" aria-label="Giù">▼</button><button class="btn sec sm" data-a="mv" data-id="dr" aria-label="Destra">▶</button><button class="btn sec sm" data-a="seledit">Modifica</button><button class="btn sec sm" data-a="selref">Apri schema</button><button class="btn sec sm" data-a="selx" aria-label="Chiudi">✕</button><small>Passo 10 mm · frecce della tastiera attive</small></div>`}
+ if(frontTab!=='int')return'';const it=L.items.find(i=>i.k===frontSel.k),p=it&&L.pos[it.k];if(!p)return'';
+ return`<div class="selbar"><b>${esc(it.t||it.k)}</b><span class="hint">Guida ${p.r+1} di ${L.rows} · da sinistra ${fmm(p.x)} mm · largo ${fmm(it.w)} mm</span>
+ <button class="btn sec sm" data-a="mv" data-id="home" aria-label="Inizio guida">⇤</button><button class="btn sec sm" data-a="mv" data-id="l50">◀◀ 50</button><button class="btn sec sm" data-a="mv" data-id="l5">◀ 5</button><button class="btn sec sm" data-a="mv" data-id="r5">5 ▶</button><button class="btn sec sm" data-a="mv" data-id="r50">50 ▶▶</button><button class="btn sec sm" data-a="mv" data-id="end" aria-label="Fine guida">⇥</button>
+ <button class="btn sec sm" data-a="mv" data-id="up">▲ Guida sopra</button><button class="btn sec sm" data-a="mv" data-id="dn">▼ Guida sotto</button><button class="btn sec sm" data-a="selref">Apri schema</button><button class="btn sec sm" data-a="selx" aria-label="Chiudi">✕</button>
+ <small>Se il posto è occupato il componente salta allo spazio libero più vicino. Per scambiare due componenti trascinane uno sopra l'altro.</small></div>`}
+function layOk(L,r,x,w,skip){const GAP=4;return x>=0&&x+w<=L.u+.01&&L.items.every(i=>skip.includes(i.k)||!L.pos[i.k]||L.pos[i.k].r!==r||x+w+GAP<=L.pos[i.k].x||x>=L.pos[i.k].x+i.w+GAP)}
+function swapLay(L,it,r,x){const c=x+it.w/2,o=L.items.find(i=>i.k!==it.k&&L.pos[i.k]&&L.pos[i.k].r===r&&c>=L.pos[i.k].x&&c<=L.pos[i.k].x+i.w);if(!o)return null;
+ const P=L.pos[it.k],Q=L.pos[o.k],sk=[it.k,o.k],G=4;let a,b,ok;
+ if(P.r===Q.r){const m=Math.min(P.x,Q.x);if(P.x<Q.x){b={r,x:m};a={r,x:m+o.w+G}}else{a={r,x:m};b={r,x:m+it.w+G}}ok=layOk(L,r,m,it.w+o.w+G,sk)}
+ else{a={r,x:Math.max(0,Math.min(Q.x,L.u-it.w))};b={r:P.r,x:Math.max(0,Math.min(P.x,L.u-o.w))};ok=layOk(L,a.r,a.x,it.w,sk)&&layOk(L,b.r,b.x,o.w,sk)}
+ return ok?{a,b,o}:null}
+function saveLay(pn,L,ch){commit(()=>{const P=S.panels.find(q=>q.id===pn.id),lay={};L.items.forEach(i=>{if(L.pos[i.k])lay[i.k]={...L.pos[i.k]}});Object.assign(lay,ch);P.lay=lay})}
+function moveSel(dir){const pn=S.panels.find(p=>p.id===curPanel);if(!pn||!frontSel)return;const L=layoutOf(pn);
+ if(frontSel.door){const pos=doorPos(pn,L.W,L.H),q=pos[frontSel.k];if(!q)return;const d={dl:[-10,0],dr:[10,0],du:[0,-10],dd:[0,10]}[dir];if(!d)return;
+  commit(()=>{const P=S.panels.find(z=>z.id===pn.id);doorOf(P).forEach(x=>{if(pos[x.id]){x.x=pos[x.id].x;x.y=pos[x.id].y}});const o=doorOf(P).find(x=>x.id===frontSel.k);o.x=Math.max(40,Math.min(L.W-40,q.x+d[0]));o.y=Math.max(40,Math.min(L.H-60,q.y+d[1]))});return}
+ const it=L.items.find(i=>i.k===frontSel.k),p=it&&L.pos[it.k];if(!p)return;let r=p.r,x=p.x;
+ if(dir==='l5')x-=5;else if(dir==='r5')x+=5;else if(dir==='l50')x-=50;else if(dir==='r50')x+=50;else if(dir==='home')x=0;else if(dir==='end')x=L.u-it.w;else if(dir==='up')r=Math.max(0,r-1);else if(dir==='dn')r=Math.min(L.rows-1,r+1);
+ if((dir==='up'&&p.r===0)||(dir==='dn'&&p.r===L.rows-1)){toast(dir==='up'?'È già sulla prima guida':'È già sull\'ultima guida');return}
+ x=Math.max(0,Math.min(L.u-it.w,x));let fx=layFreeX(L,r,x,it.w,it.k);
+ const left=dir==='l5'||dir==='l50'||dir==='home',right=dir==='r5'||dir==='r50'||dir==='end';
+ if(r===p.r&&(left||right)){/* cerca il primo spazio libero nella direzione scelta, saltando i componenti */const occ=L.items.filter(i=>i.k!==it.k&&L.pos[i.k]&&L.pos[i.k].r===r).map(i=>({x:L.pos[i.k].x,w:i.w})),G=4;
+  const c=[x,0,L.u-it.w,...occ.flatMap(o=>[o.x-it.w-G,o.x+o.w+G])].filter(v=>layOk(L,r,v,it.w,[it.k]));
+  fx=left?Math.max(-1,...c.filter(v=>v<=x||(dir==='home'&&v<p.x)).filter(v=>v<p.x)):Math.min(1e9,...c.filter(v=>v>=x||(dir==='end'&&v>p.x)).filter(v=>v>p.x));if(fx<0||fx>=1e9)fx=null}
+ if(fx==null&&(dir==='up'||dir==='dn')){const st=dir==='up'?-1:1;for(let rr=r+st;rr>=0&&rr<L.rows;rr+=st){const f=layFreeX(L,rr,x,it.w,it.k);if(f!=null){r=rr;fx=f;break}}}
+ if(fx==null||(fx===p.x&&r===p.r)){toast(r!==p.r?'Non c\'è spazio sulla guida '+(r+1):'Nessuno spazio libero in quella direzione: trascinalo sopra un altro componente per scambiarli');return}
+ saveLay(pn,L,{[it.k]:{r,x:fx}})}
+document.addEventListener('keydown',e=>{if(!frontSel||view!=='quadro'||dlg.open||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
+ const m=frontSel.door?{ArrowLeft:'dl',ArrowRight:'dr',ArrowUp:'du',ArrowDown:'dd'}:{ArrowLeft:e.shiftKey?'l50':'l5',ArrowRight:e.shiftKey?'r50':'r5',ArrowUp:'up',ArrowDown:'dn',Home:'home',End:'end'};
+ if(e.key==='Escape'){frontSel=null;render();return}const d=m[e.key];if(d){e.preventDefault();moveSel(d)}});
 function layFreeX(L,r,x,w,skip){const GAP=4,occ=L.items.filter(i=>i.k!==skip&&L.pos[i.k]&&L.pos[i.k].r===r).map(i=>({x:L.pos[i.k].x,w:i.w}));const ok=v=>v>=0&&v+w<=L.u&&occ.every(o=>v+w+GAP<=o.x||v>=o.x+o.w+GAP);
  if(ok(x))return x;const c=[0,L.u-w,...occ.flatMap(o=>[o.x-w-GAP,o.x+o.w+GAP])].filter(ok).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x));return c.length?c[0]:null}
 app.addEventListener('pointerdown',e=>{const g=e.target.closest('.pit,.pdr');if(!g)return;const sv=g.ownerSVGElement,pn=S.panels.find(p=>p.id===curPanel);if(!pn)return;const L=layoutOf(pn);
  const pt=ev=>{const p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())},p0=pt(e);
- if(g.classList.contains('pdr')){const pos=doorPos(pn,L.W,L.H)[g.dataset.id];drag={door:1,id:g.dataset.id,g,pn,L,pt,dx:p0.x-pos.x,dy:p0.y-pos.y,x:pos.x,y:pos.y,moved:false}}
- else{const it=L.items.find(i=>i.k===g.dataset.k);if(!it)return;const pos=L.pos[it.k];drag={g,pn,L,it,pt,dx:p0.x-(L.x0+pos.x),r:pos.r,x:pos.x,moved:false}}
+ if(g.classList.contains('pdr')){const pos=doorPos(pn,L.W,L.H)[g.dataset.id];drag={door:1,id:g.dataset.id,g,pn,L,pt,dx:p0.x-pos.x,dy:p0.y-pos.y,x:pos.x,y:pos.y,moved:false,sx:e.clientX,sy:e.clientY}}
+ else{const it=L.items.find(i=>i.k===g.dataset.k);if(!it)return;const pos=L.pos[it.k];drag={g,pn,L,it,pt,dx:p0.x-(L.x0+pos.x),r:pos.r,x:pos.x,moved:false,sx:e.clientX,sy:e.clientY}}
  g.setPointerCapture(e.pointerId);g.classList.add('drag');e.preventDefault()});
-app.addEventListener('pointermove',e=>{if(!drag)return;const{L,g}=drag,p=drag.pt(e);
+app.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;const{L,g}=drag,p=drag.pt(e);
  if(drag.door){const x=Math.max(40,Math.min(L.W-40,Math.round((p.x-drag.dx)/5)*5)),y=Math.max(40,Math.min(L.H-60,Math.round((p.y-drag.dy)/5)*5));drag.x=x;drag.y=y;drag.moved=true;g.setAttribute('transform',`translate(${x},${y})`);return}
  const it=drag.it;let x=Math.round((p.x-drag.dx-L.x0)*2)/2;x=Math.max(0,Math.min(L.u-it.w,x));let r=0;L.rails.forEach((y,i)=>{if(Math.abs(p.y-y)<Math.abs(p.y-L.rails[r]))r=i});
  const h=L.itemH(it);drag.r=r;drag.x=x;drag.moved=true;g.setAttribute('transform',`translate(${L.x0+x},${L.railY(r)-h/2})`);g.classList.toggle('bad',layFreeX(L,r,x,it.w,it.k)!==x)});
-const endDrag=()=>{if(!drag)return;const D=drag;drag=null;D.g.classList.remove('drag');if(!D.moved){goRef(D.pn,D.door?D.id:D.it.k,D.door);return}
+const endDrag=()=>{if(!drag)return;const D=drag;drag=null;D.g.classList.remove('drag');if(!D.moved){const k=D.door?D.id:D.it.k;frontSel=frontSel&&frontSel.k===k?null:{door:!!D.door,k};render();return}frontSel={door:!!D.door,k:D.door?D.id:D.it.k};
  if(D.door){commit(()=>{const P=S.panels.find(q=>q.id===D.pn.id),pos=doorPos(P,D.L.W,D.L.H);doorOf(P).forEach(x=>{x.x=pos[x.id].x;x.y=pos[x.id].y});const o=doorOf(P).find(x=>x.id===D.id);o.x=D.x;o.y=D.y});return}
- const{L,it,pn,r,x}=D,fx=layFreeX(L,r,x,it.w,it.k);if(fx==null){toast('Non c\'è spazio su questa guida');render();return}
+ const{L,it,pn,r,x}=D,fx=layFreeX(L,r,x,it.w,it.k);if(fx!==x){const sw=swapLay(L,it,r,x);if(sw){saveLay(pn,L,{[it.k]:sw.a,[sw.o.k]:sw.b});toast('Componenti scambiati di posto');return}}if(fx==null){toast('Non c\'è spazio su questa guida');render();return}
  commit(()=>{const P=S.panels.find(q=>q.id===pn.id),lay={};L.items.forEach(i=>{if(L.pos[i.k])lay[i.k]={...L.pos[i.k]}});lay[it.k]={r,x:fx};P.lay=lay})};
-app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
+app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);/* tablet/telefono: il browser ignora touch-action sugli elementi SVG e annulla il trascinamento per scorrere la pagina; bloccare lo scorrimento solo quando il dito parte da un componente */app.addEventListener('touchstart',e=>{if(e.touches.length===1&&e.target.closest&&e.target.closest('.pit,.pdr'))e.preventDefault()},{passive:false});app.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 /* fogli PDF/DXF */
 function drawFront(pn,gi,gn){const b=B(),L=layoutOf(pn);frame(b,'Interno quadro '+pn.name,'Carpenteria '+L.W+' x '+L.H+' mm',pn.name,gi,gn);
  b.T(20,22,'INTERNO QUADRO E DISPOSIZIONE COMPONENTI '+pn.name,3.2,'l',true);
@@ -1959,13 +2058,13 @@ function drawDoor(pn,gi,gn){const b=B(),L=layoutOf(pn),pos=doorPos(pn,L.W,L.H);f
  b.T(20,22,'FRONTE PORTA QUADRO '+pn.name,3.2,'l',true);const pl=L.plinth,k=Math.min(240/(L.W+60+L.D),218/(L.H+pl)),ox=24,oy=30,X=v=>ox+v*k,Y=v=>oy+v*k;
  b.R(X(0),Y(0),L.W*k,L.H*k,.7,'CORNICE');if(pl){b.R(X(0),Y(L.H),L.W*k,pl*k,.5,'CORNICE');b.T(X(L.W/2),Y(L.H+pl/2)+.8,'zoccolo h '+pl+' mm',1.6,'c')}
  const sx=L.W+60;b.R(X(sx),Y(0),L.D*k,L.H*k,.5,'CORNICE');if(pl)b.R(X(sx),Y(L.H),L.D*k,pl*k,.4,'CORNICE');b.T(X(sx+L.D/2),Y(0)-1.5,'vista laterale',1.6,'c');b.T(X(sx+L.D/2),Y(L.H+pl)+4,'P '+L.D+' mm',1.8,'c',true);b.T(X(L.W/2),Y(L.H+pl)+4,L.W+' mm · '+L.ral,1.8,'c',true);b.T(X(0)-2,Y((L.H+pl)/2),L.H+(pl?' + '+pl:'')+' mm',1.8,'c',false,90);b.R(X(L.W/2-80),Y(40),160*k,50*k,.3);b.T(X(L.W/2),Y(62),pn.name,2.6,'c',true);b.R(X(L.W-26),Y(L.H/2-40),14*k,80*k,.3);
- doorOf(pn).forEach(it=>{const p=pos[it.id],cx=X(p.x),cy=Y(p.y),big=it.ty==='qs'||it.ty==='sbe';if(it.ty==='qs'){b.R(cx-34*k,cy-34*k,68*k,68*k,.3);b.C(cx,cy,22*k)}else if(it.ty==='sbe'){b.C(cx,cy,30*k);b.C(cx,cy,19*k)}else{b.C(cx,cy,15*k);b.C(cx,cy,11*k)}
+ doorOf(pn).forEach(it=>{const p=pos[it.id],cx=X(p.x),cy=Y(p.y),big=it.ty==='qs'||it.ty==='sbe';if(it.ty==='hmi'){const m=hmiOf(it);b.R(cx-m.w/2*k,cy-m.h/2*k,m.w*k,m.h*k,.35);b.R(cx-(m.w/2-10)*k,cy-(m.h/2-10)*k,(m.w-20)*k,(m.h-20)*k,.2);b.T(cx,cy+.6,(it.m||'HMI')+' '+String(m.in).replace('.',',')+'"',1.3,'c',true)}else if(it.ty==='qs'){b.R(cx-34*k,cy-34*k,68*k,68*k,.3);b.C(cx,cy,22*k)}else if(it.ty==='sbe'){b.C(cx,cy,30*k);b.C(cx,cy,19*k)}else{b.C(cx,cy,15*k);b.C(cx,cy,11*k)}
   if(it.ty==='hl'){b.L(cx-7*k,cy-7*k,cx+7*k,cy+7*k,.2,'SIMBOLI');b.L(cx-7*k,cy+7*k,cx+7*k,cy-7*k,.2,'SIMBOLI')}if(DT[it.ty].pos)b.T(cx,cy-17*k,DT[it.ty].pos.join(' - '),1.3,'c',true);
-  const ty=cy+(big?38:26)*k;b.R(cx-30*k,ty,60*k,20*k,.25);b.T(cx,ty+8*k,it.tag,1.6,'c',true);b.T(cx,ty+16*k,(it.d||'').slice(0,18),1.2,'c')});
- const tx=275;b.T(tx,30,'ELEMENTI SULLA PORTA (Ø22 mm)',3,'l',true);b.T(tx,36,'Sigla',1.8,'l',true);b.T(tx+16,36,'Tipo',1.8,'l',true);b.T(tx+66,36,'Targhetta / collegamento',1.8,'l',true);b.L(tx,37.3,400,37.3,.15,'CORNICE');
- doorOf(pn).forEach((it,i)=>{const y=41+i*7.6,lk=doorLink(pn,it);b.T(tx,y,it.tag,1.7,'l',true);b.T(tx+16,y,(DT[it.ty].l+(DT[it.ty].col?' '+it.col:'')).slice(0,30),1.6);b.T(tx+66,y,(it.d||'-').slice(0,34),1.6,'l',true);b.T(tx+66,y+3.2,(it.link==='pwr'?'presenza tensione':lk?lk.d.name+' · '+lk.p.n:'non collegato')+' · '+(it.v==='230'?'230 V~':psV(pn)),1.4)});
+  const ty=cy+tagY(it)*k;b.R(cx-30*k,ty,60*k,20*k,.25);b.T(cx,ty+8*k,it.tag,1.6,'c',true);b.T(cx,ty+16*k,(it.d||'').slice(0,18),1.2,'c')});
+ const tx=275;b.T(tx,30,'ELEMENTI SULLA PORTA',3,'l',true);b.T(tx,36,'Sigla',1.8,'l',true);b.T(tx+16,36,'Tipo',1.8,'l',true);b.T(tx+66,36,'Targhetta / collegamento',1.8,'l',true);b.L(tx,37.3,400,37.3,.15,'CORNICE');
+ doorOf(pn).forEach((it,i)=>{const y=41+i*7.6,lk=doorLink(pn,it);b.T(tx,y,it.tag,1.7,'l',true);b.T(tx+16,y,(it.ty==='hmi'?'Display '+String(hmiOf(it).in).replace('.',',')+'" '+(it.m||''):DT[it.ty].l+(DT[it.ty].col?' '+it.col:'')).slice(0,30),1.6);b.T(tx+66,y,(it.d||'-').slice(0,34),1.6,'l',true);b.T(tx+66,y+3.2,(it.ty==='hmi'?'LAN verso switch di quadro · '+hmiOf(it).w+'x'+hmiOf(it).h+' mm':it.link==='pwr'?'presenza tensione':lk?lk.d.name+' · '+lk.p.n:'non collegato')+' · '+(it.v==='230'?'230 V~':psV(pn)),1.4)});
  if(!doorOf(pn).length)b.T(tx,44,'Nessun elemento: aggiungili dalla scheda Quadro > Fronte porta.',1.8);
- b.T(20,261,'Fori Ø22,5 mm per spie, selettori e pulsanti; targhette 60 x 20 mm. Collegamenti in "Comandi e segnalazioni".',1.6);return b.it}
+ b.T(20,261,'Fori Ø22,5 mm per spie, selettori e pulsanti; display: foratura secondo la dima del costruttore; targhette 60 x 20 mm. Collegamenti in "Comandi e segnalazioni".',1.6);return b.it}
 function drawCmd(pn,gi,gn,WM){const b=B(),D=doorOf(pn),V=psV(pn);frame(b,'Comandi e segnalazioni '+pn.name,'Elementi sul fronte porta',pn.name,gi,gn);
  b.T(20,22,'COMANDI E SEGNALAZIONI SUL FRONTE QUADRO '+pn.name,3.2,'l',true);
  b.L(22,38,402,38,.5);b.L(22,206,402,206,.5);b.T(21,38.5,V,1.6,'r',true);b.T(21,207,'0 V',1.6,'r',true);b.T(402,36,V+' da fusibile dedicato (foglio Alimentazione '+pn.name+')',1.4,'r');
@@ -1978,6 +2077,7 @@ function drawCmd(pn,gi,gn,WM){const b=B(),D=doorOf(pn),V=psV(pn);frame(b,'Comand
    else if(isDO&&ka){b.T(cx,58,'in parallelo a bobina',1.3,'c');b.T(cx,61,ka+' (A1)',1.6,'c',true);b.T(cx,64,lab,1.3,'c');b.L(cx,66,cx,112)}
    else{b.C(cx,38,.5);b.L(cx,38,cx,80);contact(cx,80,false,(lk.p.tag||lk.p.n).slice(0,12));b.L(cx,91,cx,112)}
    b.C(cx,118,6);b.L(cx-4.2,113.8,cx+4.2,122.2,.3,'SIMBOLI');b.L(cx-4.2,122.2,cx+4.2,113.8,.3,'SIMBOLI');b.T(cx+7,117,'X1',1.3);b.T(cx+7,121,'X2',1.3);b.L(cx,124,cx,206);b.C(cx,206,.5);b.T(cx,136,it.col,1.5,'c',true)}
+  else if(it.ty==='hmi'){const m=hmiOf(it);b.C(cx,38,.5);b.L(cx,38,cx,98);b.T(cx+1,70,'alimentazione',1.2);b.R(cx-9,98,18,26,.35);b.T(cx,108,'HMI',2,'c',true);b.T(cx,113,String(m.in).replace('.',',')+'"',1.5,'c');b.T(cx,118,'~'+m.va+' VA',1.2,'c');b.L(cx,124,cx,206);b.C(cx,206,.5);b.L(cx+9,104,cx+16,104,.3,'CAVI');b.T(cx+16.5,103,'LAN',1.3,'l',true);b.T(cx+16.5,106,'-> switch',1.2);b.T(cx,140,(it.m||'').slice(0,16),1.4,'c',true)}
   else if(it.ty==='sa3'&&isDO&&ka){b.C(cx,38,.5);b.L(cx,38,cx,62);b.L(cx-6,62,cx+6,62);b.L(cx-6,62,cx-6,72);b.L(cx+6,62,cx+6,72);contact(cx-6,72,false,'MAN');contact(cx+6,72,false,'AUT');b.D(cx-8,78,cx+8,78,.2);
    b.L(cx+6,83,cx+6,90);symNO(b,cx+6,90,ka);b.L(cx+6,103,cx+6,112);b.L(cx-6,83,cx-6,112);b.L(cx-6,112,cx+6,112);b.L(cx,112,cx,150);b.T(cx,154,'-> comando campo',1.4,'c',true);b.T(cx,157,(lk.p.tag||lk.p.n).slice(0,14),1.4,'c');
    b.T(cx,164,'sostituisce il collegamento',1.2,'c');b.T(cx,166.5,'diretto '+ka+' 11-14',1.2,'c');b.T(cx,169,'del foglio '+lk.d.name,1.2,'c')}
@@ -2427,7 +2527,12 @@ app.addEventListener('click',e=>{const du=e.target.closest('[data-duct]');if(du)
  if(a==='dalicsv'){dl(fname('_DALI.csv'),daliCSV(),'Tabella DALI pronta');return}
  if(a==='dradd'){commit(()=>{S.dali=S.dali||{};const R=S.dali[id]=S.dali[id]||[];const used=new Set(R.filter(r=>r.line==1).map(r=>+r.g));let g=0;while(used.has(g))g++;R.push({line:1,g,name:'Zona '+(R.length+1),n:8,dt:'DT6',sc:''})});return}
  if(a==='drdel'){const [gid,i]=id.split('|');commit(()=>{S.dali[gid].splice(+i,1)});return}
- if(a==='ftab'){frontTab=id;render();return}
+ if(a==='ftab'){frontTab=id;frontSel=null;render();return}
+ if(a==='mv'){moveSel(id);return}
+ if(a==='selx'){frontSel=null;render();return}
+ if(a==='selref'){const pn=S.panels.find(p=>p.id===curPanel);if(pn&&frontSel)goRef(pn,frontSel.k,frontSel.door);return}
+ if(a==='seledit'){if(frontSel&&frontSel.door)doorDlg(S.panels.find(p=>p.id===curPanel),frontSel.k);return}
+ if(a==='hmiadd'){doorDlg(S.panels.find(p=>p.id===id),null,'hmi');return}
  if(a==='fz'){frontZ=id==='in'?Math.min(4,frontZ*1.25):id==='out'?Math.max(.5,frontZ/1.25):1;render();return}
  if(a==='ffull'){frontFull=!frontFull;document.body.classList.toggle('noscroll',frontFull);render();if(frontFull)scrollTo(0,0);return}
  if(a==='dooradd'){doorDlg(S.panels.find(p=>p.id===id),null);return}
@@ -2489,6 +2594,206 @@ app.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.d){const d=S.devices.find(x=>x.id===t.dataset.d),k=t.dataset.k;commit(()=>{d[k]=t.value;if(k==='model'){d.exp=d.exp.filter(c=>canExp(t.value,c))}})}});
 
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+/* ---------- Importa lista I/O da Excel / PDF e proposta regolatori per fornitore ---------- */
+const IMP={open:false,file:'',sheets:[],sheet:0,pts:[],skip:0,brand:'JCI',fam:'',net:'',res:null,by:'auto',defPn:'QE-1',mode:'add',plan:[],choice:{},hdr:false};
+const impN=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[\s ]+/g,' ').replace(/[:.]+$/,'').trim();
+const IMPH={
+ type:[/^(tipo|type|tipologia|typ)( ?(i\/?o|io|punto|point|hw|oggetto|object|segnale|signal))?$/,/^i\/?o( type)?$/,/^(tipo i\/o|ai\/ao\/di\/do|hw type)$/],
+ tag:[/^(tag|sigla|nome punto|nome oggetto|point name|object name|point|punto|nome|name|codice|code|id|label|etichetta|repere|reference)$/],
+ desc:[/descri|denominaz|funzione|description|designation|libelle|commento|note/],
+ panel:[/quadro|panel|cabinet|^qe$|armadio|armoire|coffret|tableau/],
+ ctl:[/regolatore|controller|controllore|^device$|dispositivo|^plc$|^ddc$|automate/],
+ sys:[/impianto|sistema|system|utenza|equipment|equipement|apparecchiatura|macchina|installation|^unita$|^unit$/],
+ sig:[/sonda|sensore|segnale|signal|range|campo di misura|tipo sonda|elemento/]};
+const IODIR=t=>{t=impN(t).toUpperCase().replace(/[\s\-_.]*\d+$/,'');
+ if(/^(AI|UI|EA|IA|AIN|ANALOG INPUT|INGRESSO ANALOGICO|ENTREE ANALOGIQUE)$/.test(t))return'AI';
+ if(/^(DI|BI|ED|ID|DIN|DIGITAL INPUT|BINARY INPUT|INGRESSO DIGITALE|ENTREE (TOR|DIGITALE|LOGIQUE))$/.test(t))return'DI';
+ if(/^(AO|UO|SA|UA|AOUT|ANALOG OUTPUT|USCITA ANALOGICA|SORTIE ANALOGIQUE)$/.test(t))return'AO';
+ if(/^(DO|BO|RO|SD|UD|DOUT|DIGITAL OUTPUT|BINARY OUTPUT|USCITA DIGITALE|SORTIE (TOR|DIGITALE|LOGIQUE))$/.test(t))return'DO';
+ if(/^(AV|BV|MV|SV|VIRT|SOFT|SW|BUS|NET|MODBUS|BACNET|N2|KNX|MBUS|M-BUS|LON|COM|SOFTWARE|VIRTUALE|VIRTUAL)/.test(t))return'SW';
+ return''};
+function impHdr(r){const map={},used=new Set(),io={};let sc=0;
+ r.forEach((c,i)=>{const n=impN(c);if(!n)return;const d=IODIR(n);if(d&&d!=='SW'&&n.length<=4){io[i]=d;return}
+  for(const [k,L] of Object.entries(IMPH))if(map[k]==null&&!used.has(i)&&L.some(re=>re.test(n))){map[k]=i;used.add(i);sc++;break}});
+ const nio=Object.keys(io).length;if(nio>=2){map.io=io;sc+=2}
+ return sc>=2&&(map.desc!=null||map.tag!=null)?map:null}
+/* PDF → righe di celle allineate alle colonne dell'intestazione */
+async function impPdfLib(){if(window.pdfjsLib)return window.pdfjsLib;
+ await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='lib/pdfjs/pdf.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdfjs/pdf.worker.min.js';return window.pdfjsLib}
+async function impPdf(buf){const L=await impPdfLib(),doc=await L.getDocument({data:new Uint8Array(buf)}).promise,lines=[];
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent(),ls=[];
+  const it=tc.items.filter(o=>o.str&&o.str.trim()).map(o=>({s:o.str.trim(),x:o.transform[4],y:o.transform[5],w:o.width||0,h:Math.abs(o.transform[3])||8})).sort((a,b)=>b.y-a.y||a.x-b.x);
+  for(const o of it){const l=ls.find(q=>Math.abs(q.y-o.y)<=Math.max(2,o.h*.45));if(l)l.it.push(o);else ls.push({y:o.y,it:[o]})}
+  ls.sort((a,b)=>b.y-a.y).forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cs=[];let cur=null;
+   for(const o of l.it){if(cur&&o.x-(cur.x+cur.w)<Math.max(3,o.h*.6)){cur.s+=' '+o.s;cur.w=o.x+o.w-cur.x}else{cur={...o};cs.push(cur)}}lines.push(cs)})}
+ if(!lines.length)return[];
+ let hi=-1,best=null;for(let i=0;i<Math.min(lines.length,80);i++){const h=impHdr(lines[i].map(c=>c.s));if(h&&(!best||Object.keys(h).length>Object.keys(best).length)){best=h;hi=i;if(Object.keys(h).length>=4)break}}
+ if(hi<0)return lines.map(cs=>cs.map(c=>c.s));
+ const X=lines[hi].map(c=>c.x),N=X.length;
+ return lines.map((cs,i)=>{if(i===hi)return cs.map(c=>c.s);const r=Array(N).fill('');
+  cs.forEach(c=>{const cx=c.x+Math.min(c.w,20)/2;let j=0;for(let k=0;k<N;k++)if(X[k]-6<=cx)j=k;r[j]=r[j]?r[j]+' '+c.s:c.s});return r})}
+async function impRead(file){const buf=await file.arrayBuffer();
+ if(/\.pdf$/i.test(file.name)||file.type==='application/pdf')return[{name:'PDF',rows:await impPdf(buf)}];
+ const wb=XLSX.read(buf,{type:'array'});
+ return wb.SheetNames.map(s=>({name:s,rows:XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c??'').replace(/\s+/g,' ').trim()))}))}
+/* Tipo di punto dalla direzione I/O e dal testo (descrizione, sonda, tag) */
+function impKind(dir,t){const h=re=>re.test(t),s420=h(/4 ?- ?20 ?ma|4\.\.20/),vlv=h(/valvol|valve|vanne/),dmp=h(/serrand|damper|registre|clapet/);
+ let sure=!!dir;
+ if(!dir){
+  if(vlv||dmp)dir=h(/posizion|feedback|ritorno|retour|\bfb\b|lettura/)?'AI':h(/fine ?corsa|finecorsa|stato|aperta|chiusa|status/)?'DI':h(/on ?\/? ?off|apre|chiude|apertura|chiusura|3 punti|flottant|open|close/)?'DO':'AO';
+  else if(h(/allarm|alarm|alarme|guasto|fault|defaut|blocco|anomalia|avaria|scatt|intervento|\bstato\b|status|etat|termostato|pressostato|flussostato|umidostato|marcia ?\/? ?arresto letto/))dir='DI';
+  else if(h(/setpoint|set ?point|consegna|consigne|(comando|cmd|uscita|regolazione|commande).*(velocit|frequen|modul|0 ?- ?10|4 ?- ?20|%|potenza)/))dir='AO';
+  else if(h(/temperatur|\btemp\b|umidit|humid|pression|pressure|\bco2\b|qualita aria|portata|flow|debit|livello|level|niveau|sonda|sensor|capteur|misura|mesure|\bppm\b|°c|%ur|\brh\b|velocita|frequenza/))dir='AI';
+  else if(h(/comando|\bcmd\b|commande|abilitaz|enable|avvio|start|accensione|on ?\/ ?off|\brele\b|marcia/))dir='DO';
+  else if(h(/filtro|filtre|flusso|antigelo|antigel|selettore|auto ?\/ ?man|porta|finestra|perdit|allag|incendio|fire|incendie|\bups\b|impuls|contatore|compteur|contatto|contact/))dir='DI';
+  else return{k:null}}
+ const o={sure};
+ if(dir==='AI'){
+  if(vlv||dmp)o.k=s420?'s_g420':'s_g010';
+  else if(h(/differenzial|\bdp\b|delta ?p|Δp|\bpd\b|pdiff|differential/))o.k='s_dp';
+  else if(h(/umidit|humid|%ur|\brh\b|hygro/))o.k=s420?'s_hum420':'s_hum';
+  else if(h(/temperatur|\btemp\b|°c|\bntc\b|pt ?1000|ni ?1000/))o.k=h(/pt ?1000/)?'s_pt1000':h(/ni ?1000/)?'s_ni1000':h(/2[.,]?252|2[.,]2 ?k/)?'s_ntc2':h(/0 ?- ?10/)?'s_t010':s420?'s_g420':'s_ntc10';
+  else if(h(/pression|pressure|\bbar\b/))o.k='s_p420';
+  else if(h(/\bco2\b|qualita aria|\bvoc\b|\biaq\b|\bppm\b|qualite/))o.k='s_co2';
+  else if(h(/portata|\bflow|debit|m3 ?\/ ?h/))o.k='s_flow';
+  else if(h(/livello|level|niveau/))o.k='s_lev';
+  else{o.k=s420?'s_g420':'s_g010';o.sure=false}}
+ else if(dir==='DI'){
+  o.k=h(/stato (interruttore|magnetotermico|sezionatore)|interruttore (chiuso|aperto)/)?'d_sint':h(/scatt|intervento (interruttore|magnetotermico|protezione)|\btrip|declench/)?'d_scatt':h(/filtro|filtre|filter/)?'d_filtro':h(/flussostato|flusso|flow switch|debitmetre|fluss/)?'d_flusso':h(/antigelo|antigel|frost|gelo/)?'d_antig':h(/selettore|auto ?\/ ?man|manuale|locale ?\/ ?remoto|\bhand\b|\bhoa\b/)?'d_am':h(/porta|finestra|window|door|fenetre/)?'d_porta':h(/perdit|allag|\bleak|fuite/)?'d_leak':h(/incendio|antincend|\bfire\b|incendie|sgancio|fumi/)?'d_fire':h(/\bups\b|elettrogeno|generatore|groupe electrogene/)?'d_ups':h(/impuls|contatore|compteur|\bkwh\b|pulse|conta ?litri/)?'d_imp':h(/allarm|alarm|guasto|fault|defaut|blocco|anomalia|avaria|termico|\bkm\b ?fault/)?'d_all':'d_stato'}
+ else if(dir==='DO'){
+  if(vlv){o.k='v';o.act=h(/apre|chiude|apertura|chiusura|3 punti|flottant|\bopen|\bclose|ouvert|ferm/)?'3 punti flottante':'On/Off';o.body=h(/2 vie|2 voies|2 ?way/)?'2 vie':'3 vie'}
+  else if(dmp){o.k='dm';o.act='On/Off'}
+  else o.k=h(/abilitaz|enable|consenso|validation/)?'c_abil':'c_onoff'}
+ else if(dir==='AO'){
+  if(vlv){o.k='v';o.act=s420?'4-20 mA':'0-10 V';o.body=h(/2 vie|2 voies|2 ?way/)?'2 vie':h(/6 vie|6 voies/)?'6 vie':h(/picv|indipendent/)?'PICV indipendente dalla pressione':h(/farfalla|papillon|butterfly/)?'Farfalla':'3 vie'}
+  else if(dmp){o.k='dm';o.act=s420?'4-20 mA':'0-10 V'}
+  else o.k=h(/setpoint|set ?point|consegna|consigne/)?'c_sp':s420?'c_420':'c_010'}
+ return o}
+function impParse(rows){let hi=-1,h=null;
+ for(let i=0;i<Math.min(rows.length,60);i++){const x=impHdr(rows[i]);if(x&&(!h||Object.keys(x).length>Object.keys(h).length)){h=x;hi=i}}
+ const out=[];let skip=0;const fill={};
+ const cell=(r,k)=>h&&h[k]!=null?String(r[h[k]]||'').trim():'';
+ const hdrTxt=h?new Set(rows[hi].map(impN).filter(Boolean)):new Set();
+ rows.forEach((r,i)=>{if(i<=hi||!r||!r.some(c=>String(c).trim()))return;
+  let tag='',desc='',type='',sig='',panel='',sys='',ctl='',dir='';
+  if(h){tag=cell(r,'tag');desc=cell(r,'desc');type=cell(r,'type');sig=cell(r,'sig');
+   for(const k of ['panel','sys','ctl']){const v=cell(r,k);if(v)fill[k]=v;}
+   panel=fill.panel||'';sys=fill.sys||'';ctl=fill.ctl||'';
+   if(r.filter(c=>hdrTxt.has(impN(c))).length>=2)return;
+   if(h.io)for(const [j,d] of Object.entries(h.io))if(String(r[j]||'').trim()){dir=d;break}
+   if(!dir&&type)dir=IODIR(type);
+   if(!dir&&type&&/\b(AI|UI|DI|BI|AO|UO|DO|BO|RO)\b/i.test(type))dir=IODIR(type.match(/\b(AI|UI|DI|BI|AO|UO|DO|BO|RO)\b/i)[1])}
+  else{const all=r.map(c=>String(c).trim()).filter(Boolean),j=all.join(' '),m=j.match(/\b(AI|UI|DI|BI|AO|UO|DO|BO|RO|AV|BV|MV)\b/);
+   if(m)dir=IODIR(m[1]);const tg=all.find(c=>/^[A-Za-z0-9][A-Za-z0-9_\-./]{2,}$/.test(c)&&/\d/.test(c)&&!IODIR(c));tag=tg||'';
+   desc=all.filter(c=>c!==tag&&!(m&&c===m[1])).join(' ')}
+  if(!desc&&!tag)return;
+  if(dir==='SW'){skip++;return}
+  const txt=impN([desc,sig,tag,type].join(' '));
+  const k=impKind(dir,txt);
+  if(!h&&!dir&&!k.k)return;
+  const p={i:out.length,tag,desc:desc||tag,sig,panel,sys,ctl,dir,on:!!k.k,sure:!!(k.k&&k.sure),k:k.k,act:k.act,body:k.body};
+  out.push(p)});
+ /* valvole 3 punti: le righe "apre" e "chiude" della stessa valvola diventano un solo punto */
+ const base=s=>impN(s).replace(/\b(apre|apertura|chiude|chiusura|open|close|ouverture|fermeture|cmd|comando)\b/g,'').replace(/\s+/g,' ').trim();
+ for(let i=0;i+1<out.length;i++){const a=out[i],b=out[i+1];if(a.k==='v'&&b.k==='v'&&a.act==='3 punti flottante'&&b.act==='3 punti flottante'&&base(a.desc)===base(b.desc)){b.on=false;b.merged=true;a.desc=a.desc.replace(/\b(apre|apertura|open|ouverture)\b/i,'').replace(/\s+/g,' ').trim();i++}}
+ return{pts:out,skip,hdr:!!h}}
+/* ---------- Proposta regolatori ---------- */
+const IMPSL=['AI','DI','PULSE','DO','AOV','AOMA'],IMPSN={AI:'AI',DI:'DI',PULSE:'Impulsi',DO:'DO',AOV:'AO 0-10 V',AOMA:'AO 4-20 mA'};
+const ioSum=io=>Object.values(io||{}).reduce((a,b)=>a+b,0);
+function impPoint(x){const p={id:'t'+x.i,k:x.k,n:x.tag||'P'+x.i,d:x.desc};if(x.act)p.act=x.act;if(x.body)p.body=x.body;return p}
+function impNeed(pts){const n={};pts.forEach(p=>slots(p).forEach(s=>n[s.t]=(n[s.t]||0)+1));return n}
+function impCap(io,R,need){const left={...io};for(const t of IMPSL.filter(t=>need[t]).sort((a,b)=>R[a].length-R[b].length)){let k=need[t];for(const tt of R[t]){const u=Math.min(k,left[tt]||0);left[tt]=(left[tt]||0)-u;k-=u;if(!k)break}if(k)return false}return true}
+function impCtls(){return Object.keys(LIB).filter(c=>{const m=LIB[c];return m.b===IMP.brand&&(m.r==='ctl'||m.r==='sup')&&ioSum(m.io)+((m.max||0)>0?1:0)>0&&(IMP.fam?m.grp===IMP.fam:ioSum(m.io)>0&&!/VAV|PTU|\bTU\b|fan ?coil/i.test(m.grp+' '+(m.d||'')))&&(!IMP.net||m.net===IMP.net)})}
+function impOptions(pts){const R=RULE[IMP.brand]||RULE.Altro,need=impNeed(pts),res=IMP.res==null?(S.reserve||0):IMP.res,want={};
+ for(const t in need)want[t]=need[t]+Math.ceil(need[t]*res/100);
+ const out=[];
+ for(const c of impCtls()){const m=LIB[c],X=Object.keys(LIB).filter(x=>canExp(c,x)&&ioSum(LIB[x].io)>0),mx=Math.min(m.max||0,X.length?4:0);let best=null;
+  const test=ex=>{const io={...m.io};ex.forEach(x=>{for(const [t,n] of Object.entries(LIB[x].io))io[t]=(io[t]||0)+n});const tot=ioSum(io);if(!tot||!impCap(io,R,want))return;const cost=tot+5*ex.length;if(!best||cost<best.cost)best={c,x:ex,tot,cost}};
+  const rec=(st,cur)=>{test(cur);if(cur.length>=mx)return;for(let i=st;i<X.length;i++)rec(i,[...cur,X[i]])};rec(0,[]);
+  if(!best)continue;
+  const d={id:'_imp',model:c,exp:best.x,points:pts.map(impPoint)};let a=assign(d);
+  if(d.points.some(p=>p._err)){d.points.sort((p,q)=>IMPSL.indexOf(slots(p)[0].t)-IMPSL.indexOf(slots(q)[0].t));a=assign(d);if(d.points.some(p=>p._err))continue;best.sorted=true}
+  best.free=best.tot-a.used.size;out.push(best)}
+ return out.sort((a,b)=>a.cost-b.cost)}
+function impSplit(pts,depth){const o=impOptions(pts);if(o.length||pts.length<2||depth>5)return[{pts,opts:o}];const h=Math.ceil(pts.length/2);return[...impSplit(pts.slice(0,h),depth+1),...impSplit(pts.slice(h),depth+1)]}
+function impGroupKey(x){const pre=(x.tag.match(/^([A-Za-z0-9]+)[-_.\s]/)||[])[1]||'';
+ const b=IMP.by==='auto'?(x.ctl?'ctl':x.sys?'sys':pre?'tag':'panel'):IMP.by;
+ return b==='ctl'?(x.ctl||x.sys||''):b==='sys'?(x.sys||''):b==='tag'?pre:b==='one'?'':''}
+function impPlan(){const G=new Map();IMP.pts.filter(x=>x.on&&x.k).forEach(x=>{const pn=(x.panel||IMP.defPn||'QE-1').trim(),g=impGroupKey(x),key=pn+'|'+g;if(!G.has(key))G.set(key,{pn,g,list:[]});G.get(key).list.push(x)});
+ const plan=[];for(const [key,o] of G){const parts=impSplit(o.list,0);parts.forEach((p,j)=>{const k=key+'|'+j,name=(o.g||o.pn.replace(/^QE[-_ ]?/i,'')||'REG')+(parts.length>1?'-'+(j+1):'');
+  const prev=IMP.choice[k];let sel=Math.max(0,p.opts.findIndex(q=>q.c===prev));plan.push({key:k,panel:o.pn,name,list:p.pts,opts:p.opts,sel})})}
+ IMP.plan=plan}
+/* ---------- Dialogo ---------- */
+function impBrands(){const s=new Set();for(const c in LIB){const m=LIB[c];if((m.r==='ctl'||m.r==='sup')&&ioSum(m.io)>0)s.add(m.b)}return[...s].filter(b=>BN[b]).sort((a,b)=>(a==='JCI'?-2:a==='Distech'?-1:0)-(b==='JCI'?-2:b==='Distech'?-1:0)||BN[a].localeCompare(BN[b]))}
+function impFams(){const s=new Set();for(const c in LIB){const m=LIB[c];if(m.b===IMP.brand&&(m.r==='ctl'||m.r==='sup')&&ioSum(m.io)>0)s.add(m.grp)}return[...s]}
+function impNets(){const s=new Set();for(const c in LIB){const m=LIB[c];if(m.b===IMP.brand&&(m.r==='ctl'||m.r==='sup')&&ioSum(m.io)>0&&(!IMP.fam||m.grp===IMP.fam))s.add(m.net)}return[...s]}
+const impChips=n=>IMPSL.filter(t=>n[t]).map(t=>`<span class="chip">${IMPSN[t]} ${n[t]}</span>`).join(' ');
+function impKOpts(x){const g={};for(const k in K)if(k!=='n_sub')(g[K[k].g]=g[K[k].g]||[]).push(k);
+ return(x.k?'':'<option value="" selected>— scegli il tipo —</option>')+Object.entries(g).map(([n,a])=>`<optgroup label="${esc(n)}">${a.map(k=>`<option value="${k}"${k===x.k?' selected':''}>${esc(K[k].l)}</option>`).join('')}</optgroup>`).join('')}
+function impTable(){return`<div class="tblw"><table class="imp-t"><thead><tr><th>Usa</th><th>Tag</th><th>Descrizione</th><th>Quadro / gruppo</th><th>Tipo di punto</th></tr></thead><tbody>${IMP.pts.filter(x=>!x.merged).map(x=>`<tr class="${!x.k?'imp-bad':!x.sure?'imp-unsure':''}"><td><input type="checkbox" data-imp-on="${x.i}"${x.on?' checked':''} style="width:22px;min-height:22px"></td><td>${esc(x.tag)}</td><td>${esc(x.desc)}${x.sig?` <small class="hint">${esc(x.sig)}</small>`:''}</td><td><small>${esc((x.panel||IMP.defPn)+(impGroupKey(x)?' · '+impGroupKey(x):''))}</small></td><td><select data-imp-k="${x.i}">${impKOpts(x)}</select>${x.k==='v'||x.k==='dm'?` <small>${esc((x.body?x.body+' · ':'')+(x.act||''))}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+function impPlanHTML(){if(!IMP.pts.length)return'';const P=IMP.plan;
+ if(!P.length)return`<p class="msg w">Nessun punto selezionato: scegli il tipo dei punti in rosso o spunta i punti da usare.</p>`;
+ const nReg=P.length,bad=P.filter(g=>!g.opts.length).length;
+ return`<h3 style="margin:6px 0 0">Proposta: ${nReg} regolator${nReg>1?'i':'e'} ${esc(BN[IMP.brand]||IMP.brand)}</h3>${bad?`<p class="msg e">${bad} grupp${bad>1?'i':'o'} senza regolatore adatto in questa famiglia/rete: prova "Tutte le famiglie" o un altro fornitore.</p>`:''}
+ ${P.map((g,gi)=>{const o=g.opts[g.sel];return`<div class="imp-g"><div class="imp-gh"><b>${esc(g.name)}</b><small>${esc(g.panel)} · ${g.list.length} punti</small></div><div>${impChips(impNeed(g.list.map(impPoint)))}</div>
+  ${g.opts.length?`<label class="f">Regolatore<select data-imp-sel="${gi}">${g.opts.slice(0,14).map((q,j)=>`<option value="${j}"${j===g.sel?' selected':''}>${esc(q.c+(q.x.length?' + '+q.x.join(' + '):''))} · ${q.tot} I/O, ${q.free} liberi${j===0?' (consigliato)':''}</option>`).join('')}</select></label><small class="hint">${esc(LIB[o.c].d||'')} · ${esc(LIB[o.c].net)}${o.sorted?' · punti ordinati per tipo per farli stare nei morsetti':''}</small>`:'<p class="msg e">Nessun modello adatto</p>'}</div>`}).join('')}`}
+function impDraw(){const has=IMP.pts.length,on=IMP.pts.filter(x=>x.on&&x.k),bad=IMP.pts.filter(x=>!x.merged&&!x.k).length,uns=IMP.pts.filter(x=>x.on&&x.k&&!x.sure).length;
+ dlg.innerHTML=`<div class="dh"><h3>Importa lista I/O</h3><button class="btn sec sm" data-imp-x="1">Chiudi</button></div><div class="db">
+ <p class="hint">Carica la lista punti del progetto in Excel (.xlsx, .xls, .csv) o PDF. L'app riconosce tag, descrizione, tipo (AI/AO/DI/DO o dal testo: temperatura, stato, allarme, comando, valvola…), quadro e impianto, poi propone i regolatori del fornitore che scegli.</p>
+ <div class="row"><label class="btn${has?' sec':''}" style="display:inline-flex;align-items:center">${has?'Cambia file…':'Scegli file Excel o PDF…'}<input type="file" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/pdf" data-imp-file="1" hidden></label>${IMP.file?`<span><b>${esc(IMP.file)}</b></span>`:''}
+ ${IMP.sheets.length>1?`<label class="f" style="flex:1 1 180px">Foglio<select data-imp-sheet="1">${IMP.sheets.map((s,i)=>`<option value="${i}"${i===IMP.sheet?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}</div>
+ ${has?`<div class="msg o"><b>${on.length}</b> punti da importare${uns?` · <b>${uns}</b> riconosciuti solo dal testo (controlla)`:''}${bad?` · <b style="color:var(--bad)">${bad}</b> senza tipo`:''}${IMP.skip?` · ${IMP.skip} punti software/bus esclusi`:''}${IMP.hdr?'':' · intestazione colonne non trovata: lettura dal testo'}<div style="margin-top:6px">${impChips(impNeed(on.map(impPoint)))}</div></div>
+ <details id="imp-det"${bad?' open':''}><summary><b>Controlla e correggi i punti (${IMP.pts.filter(x=>!x.merged).length})</b></summary><div id="imp-tbl">${bad?impTable():''}</div></details>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  <label class="f">Fornitore<select data-imp-o="brand">${opts(impBrands().map(b=>[b,BN[b]]),IMP.brand)}</select></label>
+  <label class="f">Famiglia<select data-imp-o="fam">${opts([['','Tutte (la più adatta)'],...impFams()],IMP.fam)}</select></label>
+  <label class="f">Rete<select data-imp-o="net">${opts([['','Tutte'],...impNets()],IMP.net)}</select></label>
+  <label class="f">Riserva I/O (%)<input data-imp-o="res" type="number" min="0" max="50" value="${IMP.res==null?(S.reserve||0):IMP.res}"></label>
+  <label class="f">Un regolatore per<select data-imp-o="by">${opts([['auto','Automatico (colonna regolatore / impianto / tag)'],['sys','Impianto'],['tag','Prefisso del tag (es. UTA01-…)'],['panel','Quadro'],['one','Tutti i punti insieme']],IMP.by)}</select></label>
+  <label class="f">Quadro se manca nel file<input data-imp-o="defPn" value="${esc(IMP.defPn)}"></label></div>
+ <div id="imp-plan">${impPlanHTML()}</div>
+ <label class="f">Dove inserirli<select data-imp-o="mode">${opts([['add','Aggiungi al progetto attuale'],['new','Nuovo progetto (sostituisce quadri e regolatori)']],IMP.mode)}</select></label>`:''}
+ </div><div class="df">${has?`<button class="btn" data-imp-go="1"${IMP.plan.some(g=>g.opts.length)?'':' disabled'}>Crea quadri, regolatori e punti</button>`:''}</div>`}
+function impRefresh(full){impPlan();if(full){const sc=(dlg.querySelector('.db')||{}).scrollTop||0,det=dlg.querySelector('#imp-det'),op=det&&det.open;impDraw();const d2=dlg.querySelector('#imp-det');if(d2&&op){d2.open=true;const t=d2.querySelector('#imp-tbl');if(t&&!t.innerHTML)t.innerHTML=impTable()}const db=dlg.querySelector('.db');if(db)db.scrollTop=sc;return}
+ const pl=dlg.querySelector('#imp-plan');if(pl)pl.innerHTML=impPlanHTML();const go=dlg.querySelector('[data-imp-go]');if(go)go.disabled=!IMP.plan.some(g=>g.opts.length)}
+function impLoad(si){const sh=IMP.sheets[si];if(!sh)return;IMP.sheet=si;const r=impParse(sh.rows);IMP.pts=r.pts;IMP.skip=r.skip;IMP.hdr=r.hdr;IMP.choice={};
+ if(!IMP.pts.length)toast('Nessun punto I/O trovato in questo '+(sh.name==='PDF'?'PDF':'foglio'));}
+async function impFile(f){if(!f)return;toast('Lettura di '+f.name+'…');
+ try{const sh=await impRead(f);IMP.file=f.name;IMP.sheets=sh;
+  if(sh.length===1&&sh[0].name==='PDF'&&!sh[0].rows.length){IMP.pts=[];toast('Il PDF non contiene testo (è una scansione): usa la versione Excel o un PDF esportato');impRefresh(true);return}
+  let bi=0,bn=-1;sh.forEach((s,i)=>{const n=impParse(s.rows).pts.filter(x=>x.k).length;if(n>bn){bn=n;bi=i}});impLoad(bi);impRefresh(true)}
+ catch(e){console.error(e);toast('File non leggibile: '+(e&&e.message?e.message:'formato non riconosciuto'))}}
+function impCreate(){const P=IMP.plan.filter(g=>g.opts.length);if(!P.length)return;let nd=0,np=0,first=null;
+ commit(()=>{if(IMP.mode==='new'){S.panels=[];S.devices=[];delete S.sample}
+  for(const g of P){const o=g.opts[g.sel]||g.opts[0];let pn=S.panels.find(p=>p.name.trim().toUpperCase()===g.panel.toUpperCase());if(!pn){pn={id:uid(),name:g.panel};S.panels.push(pn)}
+   const d=newDev(o.c,pn.id);d.exp=[...o.x];const nm=(g.name||d.name).replace(/\s+/g,'-');let n2=nm,i=2;while(S.devices.some(x=>x.name.toUpperCase()===n2.toUpperCase()))n2=nm+'-'+i++;d.name=n2;
+   let L=g.list.map(x=>{const p={id:uid(),k:x.k,d:x.desc};if(x.act)p.act=x.act;if(x.body)p.body=x.body;if(K[x.k]&&K[x.k].c)p.c=K[x.k].c;p._tag=x.tag;return p});
+   if(o.sorted)L.sort((p,q)=>IMPSL.indexOf(slots(p)[0].t)-IMPSL.indexOf(slots(q)[0].t));
+   S.devices.push(d);
+   L.forEach(p=>{const t=(p._tag||'').trim();delete p._tag;let n=t||autoName(d,p.k),j=2;while(d.points.some(q=>(q.n||'').toUpperCase()===n.toUpperCase()))n=(t||n)+'-'+j++;p.n=n;
+    if(t){p.tag=t;p.tagM=true}else p.tag=autoTag(d,p.k);d.points.push(p);np++});
+   nd++;if(!first)first=d}
+  if(first){curDev=first.id;curPanel=first.panel}});
+ dlg.close();view='quadro';try{localStorage.setItem(KEY+'-v',view)}catch(_){}render();toast(`Creati ${nd} regolator${nd>1?'i':'e'} con ${np} punti · controlla la scheda Verifica`)}
+function impOpen(){IMP.open=true;if(IMP.res==null)IMP.res=S.reserve||0;if(S.sample)IMP.mode='new';if(!impBrands().includes(IMP.brand))IMP.brand='JCI';
+ if(IMP.pts.length)impPlan();impDraw();dlg.style.width='min(980px,96vw)';dlg.showModal()}
+dlg.addEventListener('close',()=>{if(IMP.open){IMP.open=false;dlg.style.width=''}});
+dlg.addEventListener('click',e=>{if(!IMP.open)return;const t=e.target;
+ if(t.closest('[data-imp-x]')){e.preventDefault();dlg.close();return}
+ if(t.closest('[data-imp-go]')){e.preventDefault();impCreate();return}});
+dlg.addEventListener('toggle',e=>{if(!IMP.open||e.target.id!=='imp-det'||!e.target.open)return;const t=e.target.querySelector('#imp-tbl');if(t&&!t.innerHTML)t.innerHTML=impTable()},true);
+dlg.addEventListener('change',e=>{if(!IMP.open)return;const t=e.target,ds=t.dataset;
+ if(ds.impFile){impFile(t.files[0]);return}
+ if(ds.impSheet!=null){impLoad(+t.value);impRefresh(true);return}
+ if(ds.impOn!=null){const x=IMP.pts[+ds.impOn];x.on=t.checked&&!!x.k;if(t.checked&&!x.k){t.checked=false;toast('Scegli prima il tipo di punto')}impRefresh(false);return}
+ if(ds.impK!=null){const x=IMP.pts[+ds.impK];x.k=t.value||null;x.sure=true;x.on=!!x.k;if(x.k==='v'){x.act=x.act||'0-10 V';x.body=x.body||'3 vie'}else if(x.k==='dm')x.act=x.act&&DACT.includes(x.act)?x.act:'On/Off';else{delete x.act;delete x.body}
+  const tr=t.closest('tr');if(tr){tr.className=x.k?'':'imp-bad';const cb=tr.querySelector('[data-imp-on]');if(cb)cb.checked=x.on}impRefresh(false);return}
+ if(ds.impSel!=null){const g=IMP.plan[+ds.impSel];g.sel=+t.value;IMP.choice[g.key]=g.opts[g.sel].c;impRefresh(false);return}
+ if(ds.impO){const k=ds.impO;IMP[k]=k==='res'?(t.value===''?0:Math.max(0,Math.min(50,+t.value))):t.value;
+  if(k==='brand'){IMP.fam='';IMP.net='';IMP.choice={}}if(k==='fam'){IMP.net='';IMP.choice={}}
+  impRefresh(['brand','fam','by','defPn'].includes(k));return}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-impio]')){e.preventDefault();impOpen()}});
 if(!S||!S.devices)S=sample();
 try{view=localStorage.getItem(KEY+'-v')||'quadro'}catch(e){}
 if(!['prog','quadro','rete','schemi','io'].includes(view))view='quadro';
