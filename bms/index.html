@@ -892,10 +892,54 @@ const BC={Honeywell:'#e4002b',ABB:'#ff000f',Delta:'#00539b',DALI:'#f5a623',Loyte
 const ROLE={sup:'Supervisore',ctl:'Regolatore',exp:'Modulo I/O',gw:'Router / gateway',knx:'Dispositivo KNX'};
 let libQ='';const libOpen={};
 const ioTxt=io=>TT.filter(t=>io[t]).map(t=>io[t]+t).join(' ')||'senza I/O';
+
+/* ---------- Comandi attuatori (valvole e serrande) 24 V e 230 V con anteprima di collegamento ---------- */
+const ACMD={
+ 'Attuatore 24 V On/Off':{v:24,act:'On/Off',d:'Comando On/Off: alimentazione 24 V~ commutata da relè KA (o DO triac 24 V~ del regolatore). Morsetti 1 ⊥ · 2 comando'},
+ 'Attuatore 24 V 3 punti / flottante':{v:24,act:'3 punti flottante',d:'Comando 3 punti (flottante): due DO apre / chiude, comune 0 V. Morsetti 1 ⊥ · 2 apre · 3 chiude'},
+ 'Attuatore 24 V 0-10 V':{v:24,act:'0-10 V',d:'Comando modulante 0(2)-10 V da AO, alimentazione 24 V~ fissa. Morsetti 1 ⊥ · 2 ~ · 3 Y · 5 U feedback'},
+ 'Attuatore 24 V 4-20 mA':{v:24,act:'4-20 mA',d:'Comando modulante 4-20 mA da AO, alimentazione 24 V~ fissa. Morsetti 1 ⊥ · 2 ~ · 3 Y · 5 U feedback'},
+ 'Attuatore 230 V On/Off':{v:230,act:'On/Off',d:'Comando On/Off 230 V~: fase L dal fusibile dedicato FL commutata da relè KA. Morsetti 1 N · 2 L comandata'},
+ 'Attuatore 230 V 3 punti / flottante':{v:230,act:'3 punti flottante',d:'Comando 3 punti (flottante) 230 V~: due relè KA apre / chiude con interblocco. Morsetti 1 N · 2 apre · 3 chiude'},
+ 'Attuatore 230 V 0-10 V':{v:230,act:'0-10 V',d:'Alimentazione 230 V~ fissa da fusibile FL e segnale 0-10 V da AO con riferimento separato. Verificare la scheda: molti modulanti sono solo 24 V'}};
+function wirePrev(v,act,u){const W=560,H=262,hv=v===230,LC='#c62828',NC='#1565c0',SC='#2e7d32',FC='#6a1b9a',K='#1d2430',ac=u==='dm'?'SERRANDA':'VALVOLA';
+ const rail1=hv?'L 230 V~':'24 V~ (G)',rail2=hv?'N':'0 V (G0)',src=hv?'dal fusibile dedicato FLn (portafusibile 5x20 nel quadro)':'dal trasformatore 24 V~ del quadro (fusibile FU)';
+ const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||11}" font-weight="${o.b?700:400}" fill="${o.c||K}" text-anchor="${o.a||'start'}">${esc(t)}</text>`,Ln=(x1,y1,x2,y2,c,w=2,d='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/>`,Dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
+ const kc=(x,y,lab)=>`<circle cx="${x-12}" cy="${y}" r="2.6" fill="#fff" stroke="${K}" stroke-width="1.5"/><circle cx="${x+12}" cy="${y}" r="2.6" fill="#fff" stroke="${K}" stroke-width="1.5"/><line x1="${x-10}" y1="${y}" x2="${x+11}" y2="${y-9}" stroke="${K}" stroke-width="1.8"/>`+T(x,y+16,lab,{s:9.5,a:'middle',b:1});
+ const at={1:hv?'N':'⊥',2:hv?'L':'~',3:act==='3 punti flottante'?'chiude':'Y',4:'⊥ Y',5:'U'},AY={1:92,2:122,3:152,4:182,5:212};
+ const ax=410,yr1=26,yr2=46;let g=`<rect width="${W}" height="${H}" rx="10" fill="#fff" stroke="#d5dfec"/>`;
+ g+=Ln(20,yr1,ax-30,yr1,LC,2.5)+Ln(20,yr2,ax-30,yr2,NC,2.5)+T(24,yr1-6,rail1,{b:1,c:LC,s:10.5})+T(24,yr2+14,rail2,{b:1,c:NC,s:10.5})+T(ax-34,yr1-6,src,{s:9,a:'end',c:'#5b6b82'});
+ if(hv)g+=`<rect x="70" y="${yr1-5}" width="22" height="10" fill="#fff" stroke="${LC}" stroke-width="1.5"/>`+T(81,yr1+19,'FLn',{s:9,a:'middle',b:1,c:LC});
+ /* regolatore */
+ g+=`<rect x="14" y="74" width="132" height="168" rx="8" fill="#eef3fb" stroke="#0b57b7"/>`+T(80,92,'REGOLATORE',{s:10,a:'middle',b:1,c:'#0b57b7'})+T(80,105,'o modulo I/O',{s:9,a:'middle',c:'#0b57b7'});
+ const ct=(y,l)=>`<rect x="132" y="${y-7}" width="22" height="14" rx="2" fill="#fff" stroke="#0b57b7"/>`+T(128,y+4,l,{s:9.5,a:'end',b:1,c:'#0b57b7'});
+ /* attuatore */
+ const used=act==='On/Off'?[1,2]:act==='3 punti flottante'?[1,2,3]:hv?[1,2,3,4,5]:[1,2,3,5];
+ g+=`<rect x="${ax}" y="70" width="${W-ax-14}" height="166" rx="10" fill="#fff7ec" stroke="#f07c12"/>`+T(ax+(W-ax-14)/2+8,88,'ATTUATORE',{s:10,a:'middle',b:1,c:'#b45309'})+T(ax+(W-ax-14)/2+8,101,ac+' · '+(hv?'230 V~':'24 V~'),{s:9,a:'middle',c:'#b45309'});
+ used.forEach(n=>{g+=`<rect x="${ax-8}" y="${AY[n]-8}" width="16" height="16" rx="3" fill="#fff" stroke="#f07c12" stroke-width="1.5"/>`+T(ax,AY[n]+4,String(n===4&&hv?'4':n),{s:10,a:'middle',b:1})+T(ax+14,AY[n]+4,n===2&&act==='3 punti flottante'?'apre':n===2&&act==='On/Off'?(hv?'L comandata':'comando'):at[n],{s:9.5,c:'#7c4a03'})});
+ const toA=(n,c,yy,x0,d='')=>Ln(x0,yy,ax-30,yy,c,2,d)+Ln(ax-30,yy,ax-30,AY[n],c,2,d)+Ln(ax-30,AY[n],ax-8,AY[n],c,2,d);
+ /* comune / neutro al morsetto 1 */
+ g+=Dot(ax-60,yr2,NC)+Ln(ax-60,yr2,ax-60,AY[1],NC)+Ln(ax-60,AY[1],ax-8,AY[1],NC);
+ if(act==='On/Off'||act==='3 punti flottante'){
+  const ks=act==='On/Off'?[[2,'KA1 · DO1']]:[[2,'KA1 · DO1 apre'],[3,'KA2 · DO2 chiude']];
+  ks.forEach(([n,l],i)=>{const kx=250+i*62;g+=Dot(kx,yr1,LC)+Ln(kx,yr1,kx,AY[n]-30,LC)+`<g transform="rotate(90 ${kx} ${AY[n]-18})">${kc(kx,AY[n]-18,'')}</g>`+T(kx+10,AY[n]-14,l.split(' · ')[0],{s:9.5,b:1})+Ln(kx,AY[n]-6,kx,AY[n],LC)+Ln(kx,AY[n],ax-8,AY[n],LC);
+   const cy=150+i*34;g+=ct(cy,'DO'+(i+1))+Ln(154,cy,kx-26,cy,FC,1.6,'5 3')+`<rect x="${kx-46}" y="${cy-8}" width="20" height="16" fill="#fff" stroke="${FC}" stroke-width="1.5"/>`+T(kx-36,cy+22,'bobina',{s:8.5,a:'middle',c:FC})+T(kx-36,cy+4,'K',{s:9,a:'middle',b:1,c:FC})+Ln(kx-26,cy,kx-6,AY[n]-18,FC,1.2,'2 3')});
+  g+=ct(222,'C')+T(160,236,'comune DO / bobine KA a 0 V',{s:8.5,c:'#5b6b82'});
+  if(act==='3 punti flottante')g+=T(170,252,'Interblocco: KA1 e KA2 mai chiusi insieme (software + contatti NC incrociati)',{s:9,c:'#b91c1c',b:1});
+  else g+=T(250,252,hv?'Il relè KA commuta la fase L protetta dal fusibile FLn':'Con DO triac 24 V~ del regolatore il relè KA si può omettere',{s:9,c:'#5b6b82'})}
+ else{ /* modulante */
+  g+=Dot(ax-90,yr1,LC)+Ln(ax-90,yr1,ax-90,AY[2],LC)+Ln(ax-90,AY[2],ax-8,AY[2],LC);
+  g+=ct(152,'AO1')+Ln(154,152,ax-8,AY[3],SC,2)+T(250,146,'Y '+(act==='4-20 mA'?'4-20 mA':'0(2)-10 V'),{s:9.5,b:1,c:SC});
+  if(hv){g+=ct(182,'C')+Ln(154,182,ax-8,AY[4],SC,2)+T(250,177,'riferimento segnale (non il neutro!)',{s:9,c:SC})}
+  else g+=ct(182,'C')+Ln(154,182,ax-60,182,SC,2)+Ln(ax-60,AY[1],ax-60,182,NC)+Dot(ax-60,182,NC)+T(200,177,'C dell\'AO allo stesso 0 V (⊥)',{s:9,c:SC});
+  g+=ct(212,'AI1')+Ln(154,212,ax-8,AY[5],'#0f766e',1.8,'6 4')+T(250,207,'U feedback 2-10 V (opzionale)',{s:9,c:'#0f766e'});
+  g+=T(20,252,hv?'Alimentazione fissa L/N da FLn; segnale Y e riferimento separati dalla 230 V. Verificare sulla scheda dell\'attuatore.':'Alimentazione fissa 24 V~ su 1-2; stesso 0 V per alimentazione e segnale.',{s:9,c:'#5b6b82'})}
+ return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="Inter,Arial,sans-serif" role="img" aria-label="Schema di collegamento ${esc(act)} ${v} V">${g}</svg>`}
 function libItems(){const out=[];for(const [c,m] of Object.entries(LIB)){if(m.grp==='Non trovato')continue;out.push({k:'lib',c,b:m.dali&&m.r==='gw'?'DALI':m.r==='gw'?'GW':BN[m.b]?m.b:'Altro',f:m.custom?'Personalizzati':m.r==='gw'?m.b+' · '+m.grp.replace(/^Gateway |^Router /,''):m.grp,o:m.r==='exp'?1:0,d:m.d,io:m.r==='gw'?(m.proto||'rete'):ioTxt(m.io)})}
  for(const [c,m] of Object.entries(BEL))out.push({k:'bel',c,b:'Belimo',o:2,f:(m.u==='v'?'Attuatori valvole':'Attuatori serrande')+(m.c==='on3'?' · On/Off – 3 punti':m.c==='ma'?' · 4-20 mA':' · 0-10 V'),d:m.d,io:m.c==='on3'?'24 V~ 1-2-3':'24 V~ 1-2-3-5'});
  for(const [c,m] of Object.entries(SEN))out.push({k:'sen',c,b:m.b,o:3,f:m.f,d:m.d,io:K[m.k].s.length?slots({k:m.k}).map(x=>x.t).join('+'):'BUS'});
  for(const [k,m] of Object.entries(K))if(k!=='v'&&k!=='dm'&&k!=='n_sub')out.push({k:'gen',c:m.l,key:k,b:'Altro',o:4,f:'Generici · '+m.g,d:m.sig,io:m.s.join('+')});
+ for(const [c,m] of Object.entries(ACMD))out.push({k:'acmd',c,b:'Altro',o:3,f:'Comandi attuatori valvole e serrande · '+(m.v===230?'230 V~':'24 V'),d:m.d,io:m.act==='3 punti flottante'?'2 DO':m.act==='On/Off'?'1 DO':'1 AO'});
  out.push({k:'gen',c:'Valvola generica',key:'v',b:'Altro',o:4,f:'Generici · Valvole',d:'Corpo e attuatore da scegliere',io:'AO/BO'},{k:'gen',c:'Serranda generica',key:'dm',b:'Altro',o:4,f:'Generici · Serrande',d:'Attuatore da scegliere',io:'AO/BO'});
  return out}
 const x0=(a,b)=>a.o!==4?a.c.localeCompare(b.c,'it',{numeric:true}):0;
@@ -908,6 +952,14 @@ function renderLib(){const hint=document.getElementById('libhint');if(!hint)retu
   return`<details${libOpen[b]||q?' open':''} data-b="${b}"><summary><i class="bdot" style="background:${BC[b]}"></i>${BN[b]}<small>${it.length}</small></summary>`+
    fams.map(f=>`<div class="fam">${esc(f)}</div>`+it.filter(x=>x.f===f).sort((a,b)=>x0(a,b)).map(x=>`<div class="lr"><button class="li" data-lk="${x.k}" data-lc="${esc(x.key||x.c)}" title="Tocca per aggiungere"><b>${esc(x.c)}</b> <em>${esc(x.io)}</em><span>${esc(x.d)}</span></button><button class="lin" data-lk="${x.k}" data-lc="${esc(x.key||x.c)}" aria-label="Scheda ${esc(x.c)}">i</button></div>`).join('')).join('')+`</details>`}).join('')||'<p class="hint" style="padding:12px">Nessun componente trovato.</p>'}
 function libDetail(k,c){const d=S.devices.length?dev():null;
+ if(k==='acmd'){const m=ACMD[c];if(!m)return;let u='v';const draw=()=>{dlg.innerHTML=`<form method="dialog"><div class="dh"><h3>${esc(c)}</h3><button class="btn sec sm" value="x">Chiudi</button></div><div class="db">
+  <p>${esc(m.d)}</p><div class="row" style="gap:6px;margin:6px 0"><button class="btn ${u==='v'?'':'sec'} sm" value="uv">Valvola</button><button class="btn ${u==='dm'?'':'sec'} sm" value="ud">Serranda</button></div>
+  <p class="hint" style="margin:4px 0">Anteprima di collegamento</p>${wirePrev(m.v,m.act,u)}
+  <p class="hint">Rosso: ${m.v===230?'fase L':'24 V~'} · blu: ${m.v===230?'neutro N':'0 V'} · verde: segnale · viola tratteggiato: comando bobina KA. Numeri morsetti secondo la convenzione Belimo (1-2-3-5): controlla sempre la scheda del costruttore.</p></div>
+  <div class="df">${d?`<button class="btn" value="pt">Nuovo punto ${u==='v'?'valvola':'serranda'} su ${esc(d.name)}</button>`:'<p class="hint">Aggiungi prima un regolatore dalla libreria.</p>'}</div></form>`;
+  dlg.querySelector('form').onsubmit=ev=>{const b=ev.submitter;if(!b||b.value==='x')return;if(b.value==='uv'||b.value==='ud'){ev.preventDefault();u=b.value==='uv'?'v':'dm';draw();return}
+   if(b.value==='pt'){closeLib();if(view!=='io')view='quadro';render();setTimeout(()=>editPt(null,{k:u,act:m.act,body:u==='v'?'2 vie':undefined,v230:m.v===230?'230':undefined}),30)}}};
+  draw();if(!dlg.open)dlg.showModal();return}
  if(k==='sen'||k==='gen'){const sm=k==='sen'?SEN[c]:null,kk=sm?sm.k:c,kd=K[kk];if(!kd)return;const sl=slots({k:kk,act:kk==='v'?'0-10 V':'On/Off'});
   dlg.innerHTML=`<form method="dialog"><div class="dh"><h3>${esc(sm?c:kd.l)}</h3><button class="btn sec sm" value="x">Chiudi</button></div><div class="db">
   ${sm?`<p><b>${esc(BN[sm.b])}</b> · ${esc(sm.f)}</p><p>${esc(sm.d)}</p>`:''}<p>Tipo di punto: <b>${esc(kd.l)}</b><br><span class="hint">Segnale: ${esc(kd.sig||'da scegliere')}</span></p>
@@ -917,7 +969,8 @@ function libDetail(k,c){const d=S.devices.length?dev():null;
   dlg.showModal();return}
  const isB=k==='bel',m=isB?BEL[c]:LIB[c];if(!m)return;let body=isB?'':`<div style="max-width:260px">${devPic(c)}</div>`,acts='';
  if(isB){const u=m.u==='v'?'v':'dm';const act=m.c==='mod'?'0-10 V':m.c==='ma'?'4-20 mA':'On/Off';
-  body=`<p><b>Belimo ${esc(c)}</b> — ${esc(m.d)}</p><p class="hint">Alimentazione 24 V~/= · ${m.c==='on3'?'Fili: 1 ⊥ comune, 2 e 3 comando (On/Off o apre/chiude 3 punti)':'Fili: 1 ⊥ comune, 2 ~ alimentazione, 3 Y comando, 5 U feedback'}</p>`;
+  const V=m.v===230?230:24;body=`<p><b>Belimo ${esc(c)}</b> — ${esc(m.d)}</p><p class="hint">Alimentazione ${V===230?'230 V~ con fusibile dedicato FL nel quadro':'24 V~/='} · ${m.c==='on3'?(V===230?'Fili: 1 N, 2 e 3 fase comandata (On/Off o apre/chiude 3 punti)':'Fili: 1 ⊥ comune, 2 e 3 comando (On/Off o apre/chiude 3 punti)'):'Fili: 1 ⊥ comune, 2 ~ alimentazione, 3 Y comando, 5 U feedback'}</p>
+  <p class="hint" style="margin:6px 0 4px">Anteprima di collegamento${m.c==='on3'?' · On/Off':''}</p>${wirePrev(V,m.c==='mod'?'0-10 V':m.c==='ma'?'4-20 mA':'On/Off',u)}${m.c==='on3'&&!/^(LF|AF|TF)/.test(c)?`<p class="hint" style="margin:8px 0 4px">Anteprima di collegamento · 3 punti / flottante</p>${wirePrev(V,'3 punti flottante',u)}`:''}`;
   acts=d?`<button class="btn" value="belpt" data-u="${u}" data-act="${act}">Nuovo punto ${u==='v'?'valvola':'serranda'} su ${esc(d.name)}</button>`:'<p class="hint">Crea prima un regolatore nello Step 0.</p>'}
  else{const tot=Object.values(m.io).reduce((a,b)=>a+b,0);
   const acc=m.r==='exp'?Object.keys(LIB).filter(x=>canExp(x,c)):Object.keys(LIB).filter(x=>canExp(c,x));
@@ -965,7 +1018,8 @@ function quickAdd(k,c){
   toast(c+' aggiunto in '+(S.panels.find(p=>p.id===pid)||{}).name+' · Annulla per togliere');return}
  const d=S.devices.length?dev():null;if(!d){toast('Aggiungi prima un regolatore dalla libreria');return}
  let p;
- if(k==='bel'){const b=BEL[c],u=b.u==='v'?'v':'dm',act=b.c==='mod'?'0-10 V':b.c==='ma'?'4-20 mA':'On/Off';p={k:u,act,bel:c,body:u==='v'?'2 vie':undefined,fb:b.c==='mod'&&u==='v',d:(u==='v'?'Valvola':'Serranda')+' Belimo '+c}}
+ if(k==='acmd'){const m=ACMD[c];p={k:'v',act:m.act,body:'2 vie',v230:m.v===230?'230':undefined,fb:/10 V|mA/.test(m.act)?false:undefined,d:'Valvola '+m.act+' '+(m.v===230?'230 V~':'24 V')}}
+ else if(k==='bel'){const b=BEL[c],u=b.u==='v'?'v':'dm',act=b.c==='mod'?'0-10 V':b.c==='ma'?'4-20 mA':'On/Off';p={k:u,act,bel:c,body:u==='v'?'2 vie':undefined,fb:b.c==='mod'&&u==='v',d:(u==='v'?'Valvola':'Serranda')+' Belimo '+c}}
  else if(k==='sen'){const sm=SEN[c];if(sm.k==='n_sub'){const sb=sbusOf(d.model);if(!sb){toast(d.model+' non ha un bus sensori: scegli una sonda cablata');return}if(sb.b!==sm.b)toast('Attenzione: '+c+' ('+sm.b+') non è previsto sul '+sb.n+' di '+d.model)}p={k:sm.k,sbus:sm.k==='n_sub'?1:undefined,dev:sm.b+' '+c,model:c,d:sm.d.split(/[,:]/)[0]}}
  else{p={k:c,d:K[c].l};if(c==='v'){p.act='0-10 V';p.body='3 vie'}if(c==='dm')p.act='On/Off'}
  if(K[p.k].c)p.c=K[p.k].c;p.id=uid();p.n=autoName(d,p.k);p.tag=autoTag(d,p.k);
@@ -1040,6 +1094,7 @@ function wireRoles(d,p,s,rel,K_,pn){const vd=p.k==='v'||p.k==='dm',lab=d.name+' 
  if(s.t==='AI'&&s.x==='FB')return[{r:'S',in:lab,out:'5 (U feedback)'}];
  if(s.t==='AI')return PASSIVE.has(p.k)?[{r:'S',in:lab,out:'sonda'},{r:'C',in:C,out:'sonda'}]:[{r:'S',in:lab,out:'OUT'},{r:'C',in:C,out:'0V / GND'},{r:'24',in:V+' campo',out:'+24V'}];
  if(s.t==='DI'||s.t==='PULSE')return[{r:'S',in:lab,out:'contatto'},{r:'C',in:C,out:'contatto'}];
+ if(vd&&is230(p)&&s.x!=='FB'){const f=(fl230(pn).find(o=>o.p.id===p.id)||{}).f||'FL';return[{r:'S',in:lab,out:'3 (Y)'},{r:'C',in:C,out:'4 (rif. segnale Y)'},{r:'24',in:'L 230 V~ campo ('+f+')',out:'2 (L)'},{r:'0V',in:'N 230 V~ campo ('+f+')',out:'1 (N)'}]}
  if(vd)return[{r:'S',in:lab,out:'3 (Y)'},{r:'C',in:C,out:'1 (0V)'},{r:'24',in:V+' campo',out:'2 ('+V+')'}];
  return[{r:'S',in:lab,out:'IN'},{r:'C',in:C,out:'COM'}]}
 /* morsettiere separate: X0 alimentazione, PE terra, X1 collegamenti funzionali (I/O), X2 bus */
@@ -1128,7 +1183,7 @@ function drawCtl(d,list,pg,npg,gi,gn,WM,pnObj){const b=B(),m=LIB[d.model],pn=(pn
   const xOf=r=>r==='S'?xs:r==='C'?xc:r==='24'?(s.t==='AI'?cx+7.6:cx+6):r==='11'?cx+9.5:r==='14'?cx+6:r==='0V'?mx-4:cx;
   const TX=W.roles.map(r=>xOf(r.r));if(isShielded(p,s)&&TX.length)symShield(b,Math.min(...TX)-1.6,Math.max(...TX)+1.6,101,104,W.pe?'PE:'+W.pe:'PE');W.roles.forEach((r,k)=>{const x=TX[k],t=String(W.nums[k]),stg=(W.strs||[])[k]||'X1';if(!k||((W.strs||[])[k-1]||'X1')!==stg){let j=k;while(j+1<TX.length&&((W.strs||[])[j+1]||'X1')===stg)j++;b.T((x+TX[j])/2,k?92.5:94.4,{X0:'X0 alim.',X1:'X1 funz.',X2:'X2 bus',PE:'PE'}[stg],1.05,'c',true)}const _=0,bw=t.length>2?3.6:3,nl=TX.some((o,j)=>j!==k&&o<x&&x-o<bw+.6),nr=TX.some((o,j)=>j!==k&&o>x&&o-x<bw+.6);
    if(nl||nr){b.R(x-.9,95.4,1.8,2.8,.3,'MORSETTI');b.T(nr&&!nl?x-1.3:x+1.3,97.5,t,1.45,nr&&!nl?'r':'l',true)}else{b.R(x-bw/2,95.2,bw,3.2,.3,'MORSETTI');b.T(x,97.45,t,t.length>2?1.35:1.55,'c',true)}});
-  const nm=p.n+(s.x&&p._t.length>1?'-'+s.x:'');if(rel&&is230(p)){const f=(fl230(pnObj||{}).find(o=>o.p.id===p.id)||{});b.T(cx+9,74.6,(f.f||'FL')+' 230 V~',1.1,'r',true)}if(p.tag)b.T(cx,141,p.tag.slice(0,14),2,'c',true);
+  const nm=p.n+(s.x&&p._t.length>1?'-'+s.x:'');if(is230(p)&&(rel||p.k==='v'||p.k==='dm')){const f=(fl230(pnObj||{}).find(o=>o.p.id===p.id)||{});b.T(cx+9,74.6,(f.f||'FL')+' 230 V~',1.1,'r',true)}if(p.tag)b.T(cx,141,p.tag.slice(0,14),2,'c',true);
   const tp=p.k==='v'&&(p.act||'')==='3 punti flottante';
   b.T(cx-5.6,257,'Nome: '+nm.slice(0,44),2.2,'l',true,90);b.T(cx-2.4,257,'Descr.: '+(p.d||'').slice(0,52),1.9,'l',false,90);
   b.T(cx+.6,257,('Tag: '+(p.tag||'-')+' · '+kindLabel(p).split(' · Belimo')[0]+' · '+(s.sig||'')).slice(0,64),1.7,'l',false,90);
@@ -1180,7 +1235,7 @@ const vaOf=c=>{const m=LIB[c];if(!m)return 15;if(m.custom&&+m.va)return +m.va;if
 const belVA=c=>{if(!c)return 5;const t=c.replace(/^(.)(.).*$/,'$1$2');if(/^TF/.test(c))return 2.5;if(/^LF/.test(c))return 5;if(/^NF/.test(c))return 7;if(/^AF/.test(c))return 10;if(/^LRQ/.test(c))return 2.5;
  return {L:2,N:3.5,S:4,G:6}[c[0]]||5};
 const is230=p=>!!p&&(p.v230==='230'||!!(p.bel&&BEL[p.bel]&&BEL[p.bel].v===230));
-function fl230(pn){const out=[];S.devices.filter(d=>d.panel===pn.id).forEach(d=>{assign(d);d.points.forEach(p=>{if(is230(p)&&p._t.some(s=>s.t==='DO'))out.push({d,p,va:p.bel?belVA(p.bel):8})});
+function fl230(pn){const out=[];S.devices.filter(d=>d.panel===pn.id).forEach(d=>{assign(d);d.points.forEach(p=>{if(is230(p)&&(p._t.some(s=>s.t==='DO')||p.k==='v'||p.k==='dm'))out.push({d,p,va:p.bel?belVA(p.bel):8})});
   (S.integ||[]).forEach((g,gi)=>{if(g.host!==d.id||posOf(g)!=='campo'||alOf(g)!=='230')return;for(let k=0;k<g.qty;k++)out.push({d,ig:g,p:{id:'ig'+gi+'.'+k,tag:g.name+(g.qty>1?'.'+(k+1):''),n:(ITPL[g.k]||ITPL.custom).l},va:vaIg(g)})})});out.forEach((o,i)=>{o.f='FL'+(i+1);o.a=STD_F.find(v=>v>=Math.max(1,o.va/230*4))||2});return out}
 const STD_PSU=[30,60,75,120,150,240,480,960],STD_TR=[25,40,63,100,160,250,400,630,1000],STD_F=[.5,1,1.6,2,2.5,3.15,4,5,6.3,8,10,16],STD_MCB=[2,4,6,10,16];
 const up=(v,L)=>L.find(x=>x>=v)||L[L.length-1];
