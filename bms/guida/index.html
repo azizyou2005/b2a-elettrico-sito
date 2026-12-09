@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guida d'uso B2A Smart BMS</title>
+<link rel="icon" href="img/logo.png"><meta name="description" content="User guide for the B2A Smart BMS building automation app, version 1.9.4. It explains installation, the component library, panel design, I/O assignment, network architecture, generated electrical schematics and I/O list export, with real screenshots and sample drawing sheets. Blue and white manual layout, like a printed product handbook.">
+<style>
+@page{size:A4;margin:18mm 16mm 20mm 16mm}
+@page :first{margin:0}
+@page land{size:A4 landscape;margin:12mm 14mm 16mm 14mm}
+section.land{page:land}
+section.land figure img{max-height:165mm;width:auto;max-width:100%;margin:0 auto}
+section.land figure{text-align:center}
+section.land figure.first img{max-height:135mm}
+:root{--b:#0b57b7;--b2:#e6effb;--ink:#14213a;--mut:#56657c;--line:#d6dfeb;--acc:#f07c12}
+*{box-sizing:border-box}
+body{margin:0;font:10.5pt/1.5 "DM Sans","Fira Sans",sans-serif;color:var(--ink)}
+h1,h2,h3{font-family:"Fira Sans","DM Sans",sans-serif;line-height:1.15;margin:0}
+h2{font-size:20pt;color:var(--b);font-weight:700;padding-bottom:6px;border-bottom:2.5px solid var(--b);margin:0 0 12px;break-after:avoid}
+h2 .n{display:inline-block;background:var(--b);color:#fff;border-radius:6px;width:30px;text-align:center;margin-right:10px;font-size:15pt;padding:2px 0;vertical-align:3px}
+h3{font-size:13pt;margin:16px 0 6px;color:var(--ink);break-after:avoid}
+p{margin:0 0 8px}
+section{break-before:page}
+.cover{height:297mm;position:relative;background:linear-gradient(160deg,#0b57b7 0%,#083f86 62%,#062c5f 100%);color:#fff;padding:26mm 20mm;overflow:hidden}
+.cover .lg{display:flex;align-items:center;gap:14px}
+.cover .lg img{width:22mm;height:22mm;border-radius:5mm;box-shadow:0 0 0 1px #fff4}
+.cover .lg b{font:700 13pt "Fira Sans";letter-spacing:.5px;display:block}.cover .lg span{font-size:10pt;opacity:.8}
+.cover h1{font-size:40pt;font-weight:800;margin:30mm 0 4mm;letter-spacing:-.5px}
+.cover .sub{font-size:15pt;opacity:.9;margin-bottom:8mm}
+.cover .pill{display:inline-block;border:1px solid #fff8;border-radius:30px;padding:4px 14px;font-size:10.5pt;margin-right:6px}
+.cover .shot{position:absolute;left:20mm;right:20mm;bottom:30mm;border-radius:4mm;overflow:hidden;box-shadow:0 10mm 22mm #0007;border:1px solid #fff3}
+.cover .shot img{width:100%;display:block}
+.cover .foot{position:absolute;left:20mm;right:20mm;bottom:12mm;font-size:9pt;opacity:.75;display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:9.6pt;break-inside:avoid}
+th{background:var(--b);color:#fff;text-align:left;font-weight:600;padding:6px 8px}
+td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:#f5f8fc}
+td.k{font-weight:600;width:32%}
+figure{margin:8px 0 14px;break-inside:avoid}
+figure img{width:100%;display:block;border:1px solid var(--line);border-radius:6px}
+figcaption{font-size:8.8pt;color:var(--mut);margin-top:4px;font-style:italic}
+figure.half{width:72%;margin-left:auto;margin-right:auto}
+ol,ul{margin:0 0 10px;padding-left:20px}li{margin:2px 0}
+.box{background:var(--b2);border-left:4px solid var(--b);border-radius:4px;padding:8px 12px;margin:8px 0 12px;break-inside:avoid}
+.new{display:inline-block;background:var(--acc);color:#fff;font-size:7.5pt;font-weight:700;border-radius:4px;padding:1px 5px;vertical-align:1px;margin-left:4px;letter-spacing:.3px}
+.toc{list-style:none;padding:0;margin:10px 0;counter-reset:t}
+.toc li{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dotted var(--line);font-size:12pt}
+.toc li b{color:var(--b);width:24px}
+.toc li span{color:var(--mut);font-size:9.5pt;margin-left:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mono{font-family:"DejaVu Sans Mono",monospace;font-size:9pt}
+.step{display:flex;gap:10px;align-items:baseline}
+.sheetfig img{border-radius:2px}
+@media screen{
+html{background:#e9eef6}
+body{max-width:920px;margin:0 auto;background:#fff;box-shadow:0 0 30px #0002}
+section{padding:28px clamp(16px,5vw,48px);border-top:1px solid #d6dfeb}
+.cover{height:auto;min-height:100vh;padding:clamp(28px,7vw,70px) clamp(18px,6vw,60px) 40px}
+.cover h1{margin-top:clamp(40px,10vh,90px);font-size:clamp(30px,7vw,52px)}
+.cover .shot{position:relative;left:auto;right:auto;bottom:auto;margin:40px 0 50px}
+.cover .foot{position:static;margin-top:10px}
+figure.half{width:100%;max-width:640px}
+}
+@media screen and (max-width:600px){.grid2{grid-template-columns:1fr}table{font-size:13px}body{font-size:15px}.toc li span{display:none}}
+:root[data-theme=dark] body{color:#14213a}
+@media print{.noprint{display:none}}
+</style></head><body>
+
+<div class="cover">
+ <div class="lg"><img src="img/logo.png" alt=""><div><b>B2A HIGH TECHNOLOGY AUTOMATION</b><span>Building automation · Italia e Burkina Faso</span></div></div>
+ <h1>Guida d'uso<br>B2A Smart BMS</h1>
+ <div class="sub">Dalla lista punti al quadro, agli schemi elettrici,<br>all'architettura di rete e alle liste I/O.</div>
+ <span class="pill">Versione 1.9.4</span><span class="pill">Dicembre 2026</span><span class="pill">Android · Windows · Web</span><div class="noprint"><a href="Guida-B2A-Smart-BMS-1.9.4.pdf" download style="display:inline-block;margin-top:14px;background:#fff;color:#0b57b7;font-weight:700;border-radius:10px;padding:10px 18px;text-decoration:none">Scarica la guida in PDF</a> <a href="../" style="display:inline-block;margin-top:14px;margin-left:6px;color:#fff;border:1px solid #fff8;border-radius:10px;padding:10px 18px;text-decoration:none">Apri l'app web</a></div>
+ <div class="shot"><img src="img/rete2.jpg" alt="Architettura di rete in B2A Smart BMS"></div>
+ <div class="foot"><span>© 2026 B2A High Technology Automation</span><span>Rev. 9 dicembre 2026</span></div>
+</div>
+
+<section>
+<h2>Indice</h2>
+<ol class="toc">
+<li><b>1</b>Introduzione<span>Cosa fa l'app, versioni e piattaforme</span></li>
+<li><b>2</b>Installazione e primo avvio<span>Android, Windows, iPhone e browser</span></li>
+<li><b>3</b>Interfaccia<span>Libreria, schede prodotto, schede di lavoro</span></li>
+<li><b>4</b>Flusso di lavoro passo per passo<span>Dal progetto all'export</span></li>
+<li><b>5</b>Schemi elettrici generati<span>Fogli tipo di un quadro</span></li>
+<li><b>6</b>Integrazioni, programmazione, import ed export</li>
+<li><b>7</b>Convenzioni dei quadri e degli schemi</li>
+<li><b>8</b>Consigli e risoluzione problemi</li>
+<li><b>9</b>Novità delle versioni</li>
+<li><b>10</b>Supporto</li>
+</ol>
+<div class="box"><b>Novità della 1.9.4</b> — import della lista I/O da Excel o PDF, librerie iSMA Controlli, EVCO e Carel, display touch sul fronte porta e nell'architettura di rete, spostamento dei componenti nel quadro con le frecce. Le parti nuove sono segnate con <span class="new">NUOVO</span>.</div>
+</section>
+
+<section>
+<h2><span class="n">1</span>Introduzione</h2>
+<p>B2A Smart BMS porta un progetto BMS dalla lista punti fino a quadro, schemi elettrici, architettura di rete e liste I/O, in un solo strumento. È pensato per il BMS Project Engineer che lavora con regolatori Johnson Controls, Distech Controls, iSMA, Siemens e altri produttori, e con attuatori e valvole Belimo.</p>
+<table><tr><th>Voce</th><th>Dettaglio</th></tr>
+<tr><td class="k">Editore</td><td>B2A High Technology Automation</td></tr>
+<tr><td class="k">Versione descritta</td><td>1.9.4 (versione web) · 1.9.0 su Google Play</td></tr>
+<tr><td class="k">Piattaforme</td><td>Android (Google Play), Windows (installer), web per iPhone e PC</td></tr>
+<tr><td class="k">Prezzo</td><td>Gratuita, funziona anche senza connessione</td></tr>
+<tr><td class="k">Uscite</td><td>Schemi in PDF, DWG/DXF e Visio (VSDX); liste I/O e distinta materiali in Excel; architettura in SVG</td></tr>
+<tr><td class="k">Lingua dell'interfaccia</td><td>Italiano</td></tr></table>
+<h3>Cosa fa l'app</h3>
+<ul>
+<li>Raccoglie in una libreria fissa a sinistra regolatori, moduli di espansione, display, attuatori e sonde di 20 gruppi di produttori.</li>
+<li>Importa la lista punti da Excel o PDF e propone regolatori e moduli del fornitore scelto. <span class="new">NUOVO</span></li>
+<li>Assegna il tipo di ogni ingresso e uscita cliccando direttamente sul morsetto del regolatore.</li>
+<li>Dimensiona il quadro (carpenteria, guide DIN, canaline, relè, morsettiere) e ne disegna interno, vista 3D e fronte porta con display touch. <span class="new">NUOVO</span></li>
+<li>Genera gli schemi nello stile Johnson Controls (ET), con relè di appoggio, fusibili e morsettiere già dimensionati.</li>
+<li>Disegna l'architettura di rete con i bus a colori e produce le liste I/O con i tag Johnson Controls.</li>
+</ul>
+</section>
+
+<section>
+<h2><span class="n">2</span>Installazione e primo avvio</h2>
+<p>L'app si installa in pochi minuti e non richiede account. Il progetto di esempio «Uffici» è già caricato: sostituiscilo con i tuoi dati o crea un nuovo progetto.</p>
+<h3>Su Android</h3>
+<ol><li>Apri Google Play e cerca «B2A Smart BMS» (editore B2A High Technology Automation).</li><li>Tocca Installa, poi Apri.</li><li>Quando salvi uno schema o una lista, scegli dove inviarlo: Drive, email, WhatsApp o File.</li></ol>
+<h3>Su Windows</h3>
+<ol><li>Scarica l'installer di B2A Smart BMS fornito da B2A.</li><li>Avvialo e segui la procedura; se compare SmartScreen scegli «Ulteriori informazioni» e poi «Esegui comunque».</li><li>Apri l'app dall'icona B2A sul desktop o dal menu Start.</li></ol>
+<h3>Su iPhone o da browser <span class="new">NUOVO</span></h3>
+<ol><li>Apri in Safari <span class="mono">azizyou2005.github.io/b2a-elettrico-sito/bms/</span></li><li>Tocca Condividi, poi «Aggiungi alla schermata Home».</li><li>Apri l'app dall'icona B2A BMS: la versione web è sempre aggiornata all'ultima versione.</li></ol>
+<div class="box"><b>Prima di iniziare un progetto</b>, tieni a portata di mano la BOM BMS divisa per quadro elettrico, la lista punti con il tipo di ogni segnale (Excel o PDF) e, se vuoi, il cartiglio aziendale in formato Visio.</div>
+</section>
+
+<section>
+<h2><span class="n">3</span>Interfaccia</h2>
+<p>Lo schermo ha tre zone: la libreria fissa a sinistra, le schede di lavoro in alto e l'area di lavoro al centro, con l'anteprima dei fogli senza scaricarli.</p>
+<figure><img src="img/prog.jpg" alt=""><figcaption>Scheda Progetto con il progetto di esempio precaricato.</figcaption></figure>
+<h3>Schede di lavoro</h3>
+<table><tr><th style="width:24%">Scheda</th><th>A cosa serve</th></tr>
+<tr><td class="k">Progetto</td><td>Dati generali, riserve I/O, parametri MS/TP e BACnet/IP, componenti personalizzati</td></tr>
+<tr><td class="k">Quadro</td><td>Interno quadro, collegamenti e canaline, vista 3D, fronte porta con display touch; assegnazione degli I/O; import lista I/O</td></tr>
+<tr><td class="k">Architettura di rete</td><td>Schema di rete generato da quadri, regolatori e display, tabella di collegamento, export SVG</td></tr>
+<tr><td class="k">Schemi</td><td>Fogli A3 in anteprima, export PDF, DWG/DXF e Visio</td></tr>
+<tr><td class="k">Integrazioni</td><td>Dispositivi di terze parti via Modbus, BACnet, N2, M-Bus, KNX, DALI, LonWorks, SNMP</td></tr>
+<tr><td class="k">Programmazione</td><td>Logiche a blocchi, KNX e DALI</td></tr>
+<tr><td class="k">Liste I/O</td><td>Import da Excel o PDF, punti per regolatore con tag, verifica, export Excel</td></tr></table>
+</section>
+
+<section>
+<h3 style="margin-top:0">Libreria componenti</h3>
+<p>La libreria resta sempre visibile e ordina i prodotti per produttore. In cima c'è la ricerca per codice o descrizione; se un prodotto manca, <b>+ Crea componente mancante</b> lo aggiunge con i dati della scheda tecnica e lo rende disponibile in tutti i progetti.</p>
+<table><tr><th>Produttore</th><th style="width:16%">Prodotti</th><th>Produttore</th><th style="width:16%">Prodotti</th></tr>
+<tr><td>Johnson Controls</td><td>82</td><td>iSMA Controlli <span class="new">NUOVO</span></td><td>38</td></tr>
+<tr><td>Distech Controls</td><td>49</td><td>EVCO <span class="new">NUOVO</span></td><td>16</td></tr>
+<tr><td>KNX</td><td>45</td><td>Carel <span class="new">NUOVO</span></td><td>6</td></tr>
+<tr><td>Belimo</td><td>40</td><td>DALI (controller e gateway)</td><td>14</td></tr>
+<tr><td>Siemens</td><td>35</td><td>Sauter</td><td>13</td></tr>
+<tr><td>EasyIO</td><td>25</td><td>ABB Cylon · Loytec</td><td>11 ciascuno</td></tr>
+<tr><td>Trend (Honeywell)</td><td>23</td><td>Honeywell · Delta · Tridium</td><td>4 ciascuno</td></tr>
+<tr><td>Schneider Electric</td><td>22</td><td>Router e gateway</td><td>20</td></tr>
+<tr><td colspan="2"></td><td>Altri / generici</td><td>42</td></tr></table>
+<p>Tocca la <b>i</b> accanto a un prodotto per aprire la sua scheda: dati tecnici, foto, ingombro DIN, moduli compatibili, anteprima di collegamento e software di programmazione da usare. Da lì <b>Aggiungi al quadro</b>.</p>
+<figure class="half"><img src="img/card.jpg" alt=""><figcaption>Scheda prodotto iSMA-B-MAC36NL aperta dalla libreria. <span class="new">NUOVO</span></figcaption></figure>
+</section>
+
+<section>
+<h2><span class="n">4</span>Flusso di lavoro passo per passo</h2>
+<p>Un progetto si completa in sei passi, nell'ordine delle schede: ogni passo usa i dati di quello prima.</p>
+<h3>1. Crea il progetto</h3>
+<ol><li>Apri <b>Progetto</b> e inserisci nome, commessa, cliente e sito.</li><li>Imposta riserva I/O minima, velocità MS/TP e parametri BACnet/IP.</li><li>Importa il cartiglio in Visio oppure usa quello B2A predefinito.</li></ol>
+<div class="box"><b>Hai già la lista punti?</b> <span class="new">NUOVO</span> In <b>Liste I/O</b> (o nel quadro) tocca <b>Importa da Excel o PDF</b>, scegli il fornitore (Johnson Controls, Distech, Siemens, iSMA…) e conferma regolatori e moduli di espansione proposti per ogni impianto.</div>
+<figure class="half"><img src="img/import.jpg" alt=""><figcaption>Verifica del progetto, occupazione per regolatore e riquadro «Importa lista I/O».</figcaption></figure>
+<h3>2. Componi il quadro</h3>
+<ol><li>Apri <b>Quadro</b> e crea un quadro per ogni quadro elettrico della BOM (es. QE-UTA01).</li><li>Tocca nella libreria il regolatore e gli eventuali moduli di espansione.</li><li>Scegli l'alimentazione (trasformatore 230/24 V~ o alimentatore): carpenteria, guide, canaline e relè sono calcolati in automatico.</li></ol>
+</section>
+
+<section>
+<figure><img src="img/quadro_int.jpg" alt=""><figcaption>Vista «Interno quadro»: tocca un componente e spostalo con le frecce, oppure trascinalo. <span class="new">NUOVO</span></figcaption></figure>
+<ul><li><b>Spostare un componente</b> <span class="new">NUOVO</span>: toccalo e usa i pulsanti freccia (o le frecce della tastiera), oppure trascinalo su un'altra posizione o guida. Se lo lasci sopra un altro componente, i due si scambiano di posto.</li>
+<li><b>Viste del quadro</b>: Interno quadro, Collegamenti e canaline, Vista 3D, Fronte porta.</li></ul>
+<h3>Fronte porta e display touch <span class="new">NUOVO</span></h3>
+<p>Nella vista <b>Fronte porta</b> aggiungi spie, selettori e pulsanti con <b>+ Spia / selettore / pulsante</b> e i pannelli operatore con <b>+ Display touch</b> (iSMA, EVCO, Carel, Siemens, EasyIO, Distech; 3,5" – 15,6"). Il display entra nella distinta materiali, nel calcolo dell'alimentazione, nell'architettura di rete e nel foglio «Comandi e segnalazioni».</p>
+<div class="grid2"><figure><img src="img/door.jpg" alt=""><figcaption>Fronte porta con display iSMA 7" e spia.</figcaption></figure><figure><img src="img/hmi_dlg.jpg" alt=""><figcaption>Scelta del modello di display.</figcaption></figure></div>
+</section>
+
+<section>
+<h3 style="margin-top:0">3. Assegna gli ingressi e le uscite</h3>
+<p>Tocca un regolatore e poi un morsetto, e scegli il tipo di segnale: l'app propone solo i tipi compatibili con quel morsetto.</p>
+<table><tr><th style="width:32%">Tipo morsetto</th><th>Esempi di assegnazione</th></tr>
+<tr><td class="k">UI / AI (ingresso analogico)</td><td>Sonda NTC10k, PT1000, 0-10 V, 4-20 mA, con tipo di sonda</td></tr>
+<tr><td class="k">BI / DI (ingresso digitale)</td><td>Stato ventilatore, allarme filtro, termostato antigelo</td></tr>
+<tr><td class="k">BO / DO / triac (uscita digitale)</td><td>Comando ON/OFF ventilatore o pompa, tramite relè di appoggio</td></tr>
+<tr><td class="k">AO (uscita analogica)</td><td>Valvola 0-10 V, serranda modulante, inverter</td></tr></table>
+<p>Per ogni punto compila nome, descrizione e tag nello stile Johnson Controls degli schemi ET. Le valvole a 3 punti si assegnano come un solo attuatore con apre e chiude.</p>
+<figure><img src="img/io.jpg" alt=""><figcaption>Liste I/O: occupazione per tipo e punti del regolatore SNC-UTA01 con tag.</figcaption></figure>
+</section>
+
+<section>
+<h3 style="margin-top:0">4. Disegna l'architettura di rete</h3>
+<ol><li>Apri <b>Architettura di rete</b>: supervisore, regolatori e display del progetto sono già presenti.</li><li>Verifica bus e indirizzi (BACnet IP o MS/TP, Modbus RTU o TCP, N2, M-Bus, KNX).</li><li>Indica per i dispositivi integrati se sono dentro o fuori quadro: quelli in campo sono disegnati all'esterno.</li><li>Controlla la legenda: ogni bus ha un colore; il tratteggio indica un dispositivo in campo.</li></ol>
+<figure><img src="img/rete2.jpg" alt=""><figcaption>Architettura generata: il display HMI1 compare nel quadro QE-UTA01 con il suo collegamento Ethernet. <span class="new">NUOVO</span></figcaption></figure>
+<p>Se due dispositivi sulla stessa linea hanno lo stesso indirizzo compare «⚠ indirizzo doppio». Le porte bus libere restano in morsettiera X2 come riserva. <b>Scarica SVG</b> salva l'architettura come immagine.</p>
+</section>
+
+<section>
+<h3 style="margin-top:0">5. Genera gli schemi</h3>
+<ol><li>Apri <b>Schemi</b> e scorri le miniature; tocca un foglio per aprirlo a schermo intero con zoom.</li><li>Filtra per regolatore con il menu «Regolatori».</li><li>Esporta con <b>Scarica PDF</b>, <b>DWG / DXF (.zip)</b> o <b>Visio (.vsdx)</b>.</li></ol>
+<figure><img src="img/schemi.jpg" alt=""><figcaption>Scheda Schemi: 25 fogli A3 per il progetto di esempio.</figcaption></figure>
+<h3>6. Esporta le liste I/O</h3>
+<ol><li>Apri <b>Liste I/O</b> e controlla la verifica del progetto (I/O mancanti, riserve, nomi duplicati).</li><li>Verifica tipo, tag e descrizione di ogni punto.</li><li>Esporta in Excel (riepilogo, distinta materiali, una scheda per regolatore, lista punti), CSV, SVG o progetto JSON.</li></ol>
+</section>
+
+<section class="land"><h2 style="margin-bottom:6px"><span class="n">5</span>Schemi elettrici generati</h2>
+<p>Per ogni progetto l'app genera indice, legenda, architettura, collegamenti bus e dimensioni; per ogni quadro alimentazione, interno quadro, fronte porta, comandi e segnalazioni e morsettiere; per ogni regolatore gli schemi I/O. Esempi reali dal progetto «Uffici»:</p>
+<figure class="sheetfig first"><img src="img/sh_io.jpg" alt=""><figcaption>Schema I/O SNC-UTA01: regolatore in alto, relè di appoggio e campo sotto, morsetti numerati anche lato campo.</figcaption></figure></section>
+<section class="land"><figure class="sheetfig"><img src="img/sh_rete.jpg" alt=""><figcaption>Architettura di rete e tabella di collegamento in campo.</figcaption></figure></section>
+<section class="land"><figure class="sheetfig"><img src="img/sh_int.jpg" alt=""><figcaption>Interno quadro QE-UTA01 con dimensionamento e lista componenti.</figcaption></figure></section>
+<section class="land"><figure class="sheetfig"><img src="img/sh_pow.jpg" alt=""><figcaption>Alimentazione e protezioni, con trasformatore e fusibili dedicati in rosso.</figcaption></figure></section>
+<section class="land"><figure class="sheetfig"><img src="img/sh_door.jpg" alt=""><figcaption>Fronte porta con display touch e spia. <span class="new">NUOVO</span></figcaption></figure></section>
+<section class="land"><figure class="sheetfig"><img src="img/sh_cmd.jpg" alt=""><figcaption>Comandi e segnalazioni: alimentazione 24 V e LAN del display. <span class="new">NUOVO</span></figcaption></figure></section>
+<section class="land"><figure class="sheetfig"><img src="img/sh_mors.jpg" alt=""><figcaption>Morsettiere QE-UTA01: X0 alimentazione, PE terra, X1 funzionali, X2 bus a due livelli.</figcaption></figure></section>
+<section>
+<h2 style="margin-top:18px"><span class="n">6</span>Integrazioni, programmazione, import ed export</h2>
+<table><tr><th>Protocollo</th><th>Varianti</th><th>Esempi di dispositivi</th></tr>
+<tr><td class="k">BACnet</td><td>IP, MS/TP</td><td>Regolatori, chiller, UTA packaged</td></tr>
+<tr><td class="k">Modbus</td><td>RTU (seriale), TCP</td><td>Contatori di energia, inverter, gateway</td></tr>
+<tr><td class="k">N2</td><td>Seriale</td><td>Dispositivi Johnson Controls esistenti</td></tr>
+<tr><td class="k">M-Bus</td><td>Seriale</td><td>Contatori di calore e acqua</td></tr>
+<tr><td class="k">KNX · DALI</td><td>TP, IP · linee DALI</td><td>Illuminazione, tapparelle, ambienti</td></tr></table>
+<p>Un gateway con più porte (es. Seneca Z-KEY, fino a 2 porte) occupa un gruppo di morsetti bus per ogni porta.</p>
+<div class="grid2"><figure><img src="img/integ.jpg" alt=""><figcaption>Integrazioni: dispositivi standard o personalizzati.</figcaption></figure><figure><img src="img/logica.jpg" alt=""><figcaption>Programmazione: logiche a blocchi generate dagli I/O.</figcaption></figure></div>
+<ul><li><b>Logiche a blocchi</b>: «Genera dagli I/O» crea le logiche base; «Genera schema a blocchi dalla descrizione» trasforma una frase in schema.</li>
+<li><b>KNX</b>: indirizzi di gruppo e dispositivi; file da importare in ETS e tabella Excel.</li>
+<li><b>DALI</b>: linee, indirizzi e gruppi delle lampade.</li></ul>
+<table><tr><th>Formato</th><th>Import</th><th>Export</th></tr>
+<tr><td class="k">Excel / PDF</td><td>Lista punti I/O <span class="new">NUOVO</span></td><td>Liste I/O, distinta materiali, tabella KNX (Excel)</td></tr>
+<tr><td class="k">Visio (VSDX)</td><td>Cartiglio e componenti</td><td>Schemi elettrici</td></tr>
+<tr><td class="k">PDF · DWG/DXF</td><td>—</td><td>Schemi elettrici</td></tr>
+<tr><td class="k">SVG · CSV · JSON</td><td>Progetto (JSON)</td><td>Architettura, lista punti, progetto</td></tr>
+<tr><td class="k">ETS</td><td>—</td><td>Configurazione KNX</td></tr></table>
+
+<h2 style="break-before:page"><span class="n">7</span>Convenzioni dei quadri e degli schemi</h2>
+<p>L'app applica da sola queste regole a ogni quadro; modificale solo se il cliente chiede altro.</p>
+<ul>
+<li><b>Morsettiere separate</b> per alimentazione (X0), terra (PE), segnali funzionali (X1) e bus (X2).</li>
+<li><b>Morsetti doppi</b> sempre, salvo richiesta di morsettiera singola.</li>
+<li><b>Relè di appoggio</b> con contatto di scambio su tutte le uscite DO e triac.</li>
+<li><b>Fusibili dedicati</b> per ogni dispositivo a 230 V, disegnati in rosso. <span class="new">NUOVO</span></li>
+<li><b>Comuni condivisi</b> tra gruppi di I/O dello stesso regolatore.</li>
+<li><b>Morsetti bus X2</b> doppi: livello I = ingresso, U = uscita; nomi progressivi I01+ I01- I01C I01S / U01+ U01- U01C U01S; porte libere come riserva.</li>
+<li><b>Numerazione dei morsetti</b>: solo il numero leggibile nel morsetto, ripetuta lato campo, senza numeri doppi. <span class="new">NUOVO</span></li>
+</ul>
+</section>
+
+<section>
+<h2><span class="n">8</span>Consigli e risoluzione problemi</h2>
+<table><tr><th style="width:40%">Problema</th><th>Soluzione</th></tr>
+<tr><td>Un tipo di segnale non compare sul morsetto</td><td>Il morsetto non lo supporta: usa un altro morsetto o un modulo di espansione</td></tr>
+<tr><td>Il regolatore non ha abbastanza I/O</td><td>Aggiungi un modulo di espansione dello stesso produttore o sposta i punti su un altro regolatore</td></tr>
+<tr><td>Un dispositivo integrato appare dentro il quadro</td><td>Nella scheda Integrazioni impostalo «in campo»</td></tr>
+<tr><td>Compare «⚠ indirizzo doppio»</td><td>Cambia il primo indirizzo del dispositivo sulla stessa linea</td></tr>
+<tr><td>Un componente è nella posizione sbagliata</td><td>Toccalo e spostalo con le frecce, o trascinalo sopra un altro per scambiarli</td></tr>
+<tr><td>Il cartiglio importato è sbagliato</td><td>Reimportalo in formato Visio (VSDX) dalla scheda Progetto</td></tr>
+<tr><td>Un formato non si scarica dalla versione web</td><td>Usa l'app Android o Windows</td></tr>
+<tr><td>Su Google Play manca una funzione di questa guida</td><td>Usa la versione web, già alla 1.9.4; l'app Android si aggiorna con la prossima pubblicazione</td></tr></table>
+<div class="box">Prima di consegnare, scorri l'anteprima di tutti i fogli e confronta la lista I/O con la lista punti del cliente.</div>
+
+<h2 style="margin-top:20px"><span class="n">9</span>Novità delle versioni</h2>
+<table><tr><th style="width:13%">Versione</th><th style="width:15%">Data</th><th>Novità</th></tr>
+<tr><td class="k">1.9.4</td><td>8 dic 2026</td><td>Display touch nell'architettura di rete e nei dettagli di collegamento</td></tr>
+<tr><td class="k">1.9.3</td><td>8 dic 2026</td><td>Display touch sul fronte quadro; librerie iSMA Controlli, EVCO e Carel; frecce per spostare i componenti</td></tr>
+<tr><td class="k">1.9.1–1.9.2</td><td>8 dic 2026</td><td>Schede prodotto con anteprima di collegamento e software di programmazione; comandi attuatori 24/230 V; fusibili 230 V; numerazione morsetti lato campo</td></tr>
+<tr><td class="k">1.9.0</td><td>8 dic 2026</td><td>Import della lista I/O da Excel o PDF con scelta del fornitore (Google Play)</td></tr>
+<tr><td class="k">1.8.0</td><td>7 dic 2026</td><td>Prima versione su Google Play: architettura ridisegnata, integrazioni in campo, morsetti bus I/U, legenda colori dei bus</td></tr></table>
+
+<h2 style="margin-top:20px"><span class="n">10</span>Supporto</h2>
+<p>B2A High Technology Automation risponde a domande e segnalazioni:</p>
+<table style="width:70%"><tr><td class="k">Italia</td><td>+39 334 172 8026</td></tr><tr><td class="k">Burkina Faso</td><td>+226 70 71 42 79</td></tr><tr><td class="k">Email</td><td>Azizyou2005@yahoo.fr</td></tr></table>
+<p>Indica nella richiesta la versione dell'app (es. 1.9.4), il dispositivo usato e, se puoi, uno screenshot.</p>
+</section>
+</body></html>
