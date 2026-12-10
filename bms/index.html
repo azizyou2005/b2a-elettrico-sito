@@ -1374,7 +1374,7 @@ function drawCtl(d,list,pg,npg,gi,gn,WM,pnObj){const b=B(),m=LIB[d.model],pn=(pn
  const ycOf=[];cg.forEach(g=>{const xa=cols[g.a].cx+2.4,xb=cols[g.b].cx+2.4;
   if(g.sh){const us=[];for(let i=g.a;i<=g.b;i++)if(!cols[i].p.free)us.push(i);for(let i=g.a;i<=g.b;i++)ycOf[i]=49;if(!us.length)return;const red=(pnObj||{}).coms!=='1'&&us.length>1,x0=cols[us[0]].cx+2.4,x1=cols[us[us.length-1]].cx+2.4;
    us.forEach((i,k)=>{const x=cols[i].cx+2.4;if(k===0||red){b.C(x,45,.8,'MORSETTI');b.T(x,42.6,'C',1.3,'c');b.L(x,45,x,49,.3)}if(k>0)b.C(x,49,.45,'MORSETTI')});if(us.length>1)b.L(x0,49,x1,49,.35);
-   b.T(x0+.8,52,'comune '+g.io+(us.length>1?(red?' · ogni COM dei punti usati collegato in morsettiera':' condiviso'):''),1.2);for(let i=g.a;i<=g.b;i++)ycOf[i]=49}
+   b.T(x0+.8,52,'comune '+g.io,1.2);for(let i=g.a;i<=g.b;i++)ycOf[i]=49}
   else for(let i=g.a;i<=g.b;i++){const x=cols[i].cx+2.4;b.C(x,45,.8,'MORSETTI');b.T(x,42.6,LB(cols[i])[1],1.3,'c');ycOf[i]=45}});
  /* barre di alimentazione dei dispositivi in campo */
  /* binari: 24 V solo se un carico lo usa davvero, L/N 230 V~ per i contatti e le bobine a 230 V, con il nome della linea del foglio Alimentazione */
@@ -1384,14 +1384,15 @@ function drawCtl(d,list,pg,npg,gi,gn,WM,pnObj){const b=B(),m=LIB[d.model],pn=(pn
   if(rel&&!p.spare){const lcx=lcS(p,s),lx=lnS(p,s);if(lcx==='230'){const tg=lx?(lx.n||'L?'):tag;need230.set(tg,lx?(lx.d||'linea comandi'):(p.tag||p.n))}else if(lcx==='24')need24.add(lx?lx.n:'24')}
   if(!rel&&w.roles.some(r=>r.r==='24'||r.r==='0V')){if(is230(p)&&(p.k==='v'||p.k==='dm'))need230.set(tag,p.tag||p.n);else need24.add('campo')}});
  const r24=need24.size>0,r230=need230.size>0,RY={v24:58,z24:60.5,L:r24&&r230?52.6:58,N:r24&&r230?55:60.5};
- if(r24){b.L(22,58,402,58,.45);b.L(22,60.5,402,60.5,.45);b.T(21,58.4,V,1.3,'r',true);b.T(21,61.6,'0 V',1.3,'r',true);const l24=[...need24].filter(x=>!['KA','campo','24'].includes(x));b.T(402,57.3,V+' / 0 V campo da fusibili dedicati'+(l24.length?' · linee '+l24.join(', '):'')+' (foglio Alimentazione '+pn+')',1.1,'r')}
- if(r230){b.L(22,RY.L,402,RY.L,.45,'CAVI','#8d4b00');b.L(22,RY.N,402,RY.N,.45,'CAVI','#1f4e9e');b.T(21,RY.L+.4,'L',1.3,'r',true);b.T(21,RY.N+1.1,'N',1.3,'r',true);const ls=[...need230.keys()].filter(k=>k!=='KA');b.T(402,RY.L-.7,'L / N 230 V~'+(ls.length?' da '+ls.map(k=>{const o=FLs.find(x=>x.f===k);return o&&o.line?k+' ('+(o.line.d||'linea')+')':k}).join(', '):'')+' · foglio Alimentazione '+pn,1.1,'r')}
+ if(r24){b.L(22,58,402,58,.45);b.L(22,60.5,402,60.5,.45);b.T(21,58.4,V,1.3,'r',true);b.T(21,61.6,'0 V',1.3,'r',true);const l24=[...need24].filter(x=>!['KA','campo','24'].includes(x));RY.t24=V+' / 0 V'+(l24.length?' da '+l24.join(', '):'')}
+ if(r230){b.L(22,RY.L,402,RY.L,.45,'CAVI','#8d4b00');b.L(22,RY.N,402,RY.N,.45,'CAVI','#1f4e9e');b.T(21,RY.L+.4,'L',1.3,'r',true);b.T(21,RY.N+1.1,'N',1.3,'r',true);const ls=[...need230.keys()].filter(k=>k!=='KA');RY.t230='L / N 230 V~'+(ls.length?' da '+ls.map(k=>{const o=FLs.find(x=>x.f===k);return o&&o.line?k+' ('+(o.line.d||'linea')+')':k}).join(', '):'')}
+ if(RY.t24||RY.t230)b.T(14,21.3,'Linee in campo: '+[RY.t230,RY.t24].filter(Boolean).join('  ·  ')+'  (foglio Alimentazione '+pn+')',1.5,'l');
  const pair={};cols.forEach((c,i)=>{if((c.p.k==='v'||c.p.k==='dm')&&(c.s.x==='APRE'||c.s.x==='CHIUDE'))(pair[c.p.id]=pair[c.p.id]||{})[c.s.x]=i});
  cols.forEach(({p,s,cx},i)=>{SYMK=p.k;const xs=cx-2.4,xc=cx+2.4,yc=ycOf[i],lab=s.lab.split(' ').pop(),vd=p.k==='v'||p.k==='dm',W=WM[d.id+'|'+s.lab]||{nums:[],roles:[],cab:'',ka:null};
   b.T(cx,37,lab,2.2,'c',true);b.T(xs,42.6,LB(cols[i])[0],1.3,'c');b.C(xs,45,.8,'MORSETTI');
   if(i)b.L(cx-COLW/2,146,cx-COLW/2,258,.1,'CORNICE');
   const rel=isRelay({p,s}),cy=126,y0=110;let mx=cx,tN1=null;
-  if(p.free){b.T(cx,66,'LIBERO',1.7,'c',true);b.T(cx,69.4,s.io,1.4,'c');b.T(cx,72.6,'non collegato',1.3,'c');b.T(cx,75.6,'senza morsetto X1',1.2,'c')}
+  if(p.free){b.T(cx,66,'LIBERO',1.7,'c',true);b.T(cx,69.4,s.io,1.4,'c')}
   else if(p.spare&&!rel){b.L(xs,45,xs,95.4);b.L(xc,yc,xc,95.4);b.L(xs,98.2,xs,106);b.L(xc,98.2,xc,106);b.D(cx-7,106,cx+7,106,.2,'CAVI');b.R(cx-7,110,14,10,.3);b.T(cx,115,'RISERVA',1.6,'c',true);b.T(cx,118.4,s.io,1.4,'c')}
   else if(s.dir){const h=is230(p),f=(fl230(pnObj||{}).find(o=>o.p.id===p.id||(o.mem||[]).includes(p.id))||{}).f||'FL',rl=roLab(s);
    if(rl){b.L(xc,yc,xc,64);b.C(xc,64,.45,'MORSETTI');b.T(xc,62.8,h?'L':V,1.1,'c',true);b.T(xc,67,h?f:'',1.05,'c',true,0,'TESTI','#d32f2f')}else if(s.tn&&s.x!=='CHIUDE')b.L(xc,yc,xc,95.4);
