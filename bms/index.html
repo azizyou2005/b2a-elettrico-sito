@@ -557,9 +557,9 @@ const TPL={
 };
 
 /* JCI FEC / FAC / FX-PCG / FX-PCA / IOM: morsetti come sul regolatore (IN1… con ICOMn, OUT1… con OCOMn: BO, poi CO, poi AO) */
-['FEC1611','FEC1621','FEC2611','FEC2621','FX-PCG1611','FX-PCG1621','FX-PCG2611','FX-PCG2621','FAC2611','FX-PCA2611','IOM4711','FX-PCX4711'].forEach(code=>{const m=LIB[code];if(!m||m.lab)return;const io=m.io,lab={},com={},ord=[];let i=0,o=0;
+Object.keys(LIB).filter(c=>LIB[c].b==='JCI'&&/^(FEC|FAC|IOM|XPM|CG General|CV \(VAV\)|Metasys SNC|FX-PCG|FX-PCA|FX-PCV|FX-PCX)/.test(LIB[c].grp||'')).forEach(code=>{const m=LIB[code];if(!m||m.lab||!m.io)return;const io=m.io,lab={},com={},ord=[];let i=0,o=0;
  ['UI','BI'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='IN'+(++i);lab[t].push(n);com[n]='ICOM'+i;ord.push(n)}});
- ['BO','CO','AO'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='OUT'+(++o);lab[t].push(n);com[n]='OCOM'+o;ord.push(n)}});
+ ['BO','RO','CO','UO','AO'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='OUT'+(++o);lab[t].push(n);com[n]='OCOM'+o;ord.push(n)}});
  Object.assign(m,{lab,com,ncom:1,ord,tsrc:'Morsetti INn/ICOMn e OUTn/OCOMn come da istruzioni di installazione JCI'})});
 /* ---------- Assegnazione morsetti ---------- */
 function terms(d){const out=[];const add=(code,pre)=>{const m=LIB[code];if(!m)return;const o=[];for(const t of TT)for(let i=1;i<=(m.io[t]||0);i++)o.push({t,ix:i,lab:(pre?pre+' ':'')+((m.lab&&m.lab[t]&&m.lab[t][i-1])||t+i),mod:pre||d.model});
