@@ -581,6 +581,8 @@ function tblApply(code,spec){const m=LIB[code];if(!m||!m.io)return;const T=spec.
  if(!ok){console.warn('Morsettiera '+code+': I/O non coincidono',m.io,cnt);return}
  Object.assign(m,{lab,com,num,cnum,cpos,ord:sig.map(o=>o.d),tsrc:TBL_SRC[code.replace(/-\d.*$/,'')]||'scheda tecnica'})}
 Object.entries(TBL).forEach(([c,sp])=>tblApply(c,sp));
+/* Trend IQ4E: ingressi universali IN1…IN10, uscite analogiche OUT11…OUT16, morsetti comuni C collegati internamente (istruzioni TG201338) */
+(()=>{const m=LIB['IQ4E'];if(!m||m.lab)return;const lab={UI:[],AO:[]},com={};for(let i=1;i<=10;i++){lab.UI.push('IN'+i);com['IN'+i]='C'}for(let i=11;i<=16;i++){lab.AO.push('OUT'+i);com['OUT'+i]='C'}Object.assign(m,{lab,com,tsrc:'Trend, istruzioni di installazione IQ4E (TG201338)'})})();
 /* Siemens PXC4: sigle Ux (universali) e DOx (relè in scambio), terminali 9-17/20-28 e 75-86 (scheda tecnica A6V14651312) */
 ['PXC4.E16-2','PXC4.E16S-2','PXC4.M16-2'].forEach(c=>{const m=LIB[c];if(!m||m.lab)return;m.lab={UIO:Array.from({length:12},(_,i)=>'U'+(i+1)),RO:['DO1','DO2','DO3','DO4']};m.tsrc='Siemens, scheda tecnica PXC4.E16-2 (A6V14651312)'});
 /* ---------- Assegnazione morsetti ---------- */
