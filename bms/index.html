@@ -556,15 +556,22 @@ const TPL={
  qe:{l:'Quadro elettrico: stati e scattati',make:null}
 };
 
+/* JCI FEC / FAC / FX-PCG / FX-PCA / IOM: morsetti come sul regolatore (IN1… con ICOMn, OUT1… con OCOMn: BO, poi CO, poi AO) */
+['FEC1611','FEC1621','FEC2611','FEC2621','FX-PCG1611','FX-PCG1621','FX-PCG2611','FX-PCG2621','FAC2611','FX-PCA2611','IOM4711','FX-PCX4711'].forEach(code=>{const m=LIB[code];if(!m||m.lab)return;const io=m.io,lab={},com={},ord=[];let i=0,o=0;
+ ['UI','BI'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='IN'+(++i);lab[t].push(n);com[n]='ICOM'+i;ord.push(n)}});
+ ['BO','CO','AO'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='OUT'+(++o);lab[t].push(n);com[n]='OCOM'+o;ord.push(n)}});
+ Object.assign(m,{lab,com,ncom:1,ord,tsrc:'Morsetti INn/ICOMn e OUTn/OCOMn come da istruzioni di installazione JCI'})});
 /* ---------- Assegnazione morsetti ---------- */
-function terms(d){const out=[];const add=(code,pre)=>{const m=LIB[code];if(!m)return;const o=[];for(const t of TT)for(let i=1;i<=(m.io[t]||0);i++)o.push({t,lab:(pre?pre+' ':'')+((m.lab&&m.lab[t]&&m.lab[t][i-1])||t+i),mod:pre||d.model});
-  /* uscite digitali (relè, triac, BO) in ordine crescente di numero, come sul regolatore */if(m.ord){const k=x=>{const j=m.ord.indexOf(String(x.lab).split(' ').pop());return j<0?999:j};o.sort((a,c)=>k(a)-k(c));out.push(...o);return}const ix=o.map((x,i)=>['RO','DO','BO'].includes(x.t)?i:-1).filter(i=>i>=0),num=x=>{const r=/(\d+)\D*$/.exec(String(x.lab).split(' ').pop());return r?+r[1]:NaN};if(ix.length>1&&ix.every(i=>!isNaN(num(o[i])))){const so=ix.map(i=>o[i]).sort((a,c)=>num(a)-num(c));ix.forEach((i,k)=>o[i]=so[k])}out.push(...o)};
+function terms(d){const out=[];const add=(code,pre)=>{const m=LIB[code];if(!m)return;const o=[];for(const t of TT)for(let i=1;i<=(m.io[t]||0);i++)o.push({t,ix:i,lab:(pre?pre+' ':'')+((m.lab&&m.lab[t]&&m.lab[t][i-1])||t+i),mod:pre||d.model});
+  /* uscite digitali (relè, triac, BO) in ordine crescente di numero, come sul regolatore */if(m.ord){const k=x=>{const j=m.ord.indexOf(String(x.lab).split(' ').pop());return j<0?999:j};o.sort((a,c)=>k(a)-k(c));out.push(...o);return}
+  {const nn=o.map(x=>{const r=/(\d+)\D*$/.exec(String(x.lab).split(' ').pop());return r?+r[1]:NaN});if(o.length>1&&nn.every(v=>!isNaN(v))&&new Set(nn).size===nn.length){const ix=o.map((x,i)=>i).sort((a,c)=>nn[a]-nn[c]);out.push(...ix.map(i=>o[i]));return}}const ix=o.map((x,i)=>['RO','DO','BO'].includes(x.t)?i:-1).filter(i=>i>=0),num=x=>{const r=/(\d+)\D*$/.exec(String(x.lab).split(' ').pop());return r?+r[1]:NaN};if(ix.length>1&&ix.every(i=>!isNaN(num(o[i])))){const so=ix.map(i=>o[i]).sort((a,c)=>num(a)-num(c));ix.forEach((i,k)=>o[i]=so[k])}out.push(...o)};
   add(d.model,'');(d.exp||[]).forEach((c,i)=>add(c,c.replace('ECY-','')+'.'+(i+1)));return out}
+function autoFN(T,d){const mine=T.filter(x=>(x.mod||d.model)===d.model),re=mine.filter(x=>x.t==='RO').map(x=>x.lab),tr=mine.filter(x=>['DO','BO'].includes(x.t)).map(x=>x.lab);if(!re.length||!tr.length)return null;return{heat:re,fan:re,vd:tr,gen:[]}}
 function assign(d){const T=terms(d),used=new Set(),b=(LIB[d.model]||{}).b||'JCI',R=RULE[b]||RULE.Altro,by={},pin={};T.forEach(x=>by[x.lab]=x);
-  for(const p of d.points){p._pinBad=false;p._pn=d.panel;slots(p).forEach((s0,j)=>{const want=j?(p.pins||[])[j]:p.pin;if(!want)return;const t=by[want];
+  for(const p of d.points){p._pinBad=false;p._pn=d.panel;slots(p).forEach((s0,j)=>{const want=j?(p.pins||[])[j]:p.pin;if(!want)return;let t=by[want];if(!t){const q=/^(?:(.+) )?([A-Z]+)(\d+)$/.exec(want);if(q)t=T.find(x=>x.t===q[2]&&x.ix===+q[3]&&(q[1]?String(x.lab).startsWith(q[1]+' '):(x.mod||d.model)===d.model))}
     if(t&&!used.has(t.lab)&&R[s0.t].includes(t.t)){used.add(t.lab);pin[p.id+'|'+j]={...s0,lab:t.lab,io:t.t,mod:t.mod}}else p._pinBad=true})}
   /* uscite secondo la funzione prevista dalla scheda tecnica (es. ECB-PTU-307: resistenze DO4/DO11, velocità DO1-DO3, valvole/serrande triac) */
-  const FN=(LIB[d.model]||{}).fn,cls=p=>{const t=[p.n,p.tag,p.d,p.dev].filter(Boolean).join(' ');if(p.k==='v'||p.k==='dm')return'vd';if(/resist|heater|riscald|batteria el|\bRES[-_ ]?\d/i.test(t))return'heat';if(/veloc|ventil|\bfan\b|speed|\bV[123]\b/i.test(t))return'fan';return'gen'},RK={heat:0,fan:1,vd:2,gen:3};
+  const FN=(LIB[d.model]||{}).fn||autoFN(T,d),cls=p=>{const t=[p.n,p.tag,p.d,p.dev].filter(Boolean).join(' ');if(p.k==='v'||p.k==='dm')return'vd';if(/resist|heater|riscald|batteria el|\bRES[-_ ]?\d/i.test(t))return'heat';if(/veloc|ventil|\bfan\b|speed|\bV[123]\b/i.test(t))return'fan';return'gen'},RK={heat:0,fan:1,vd:2,gen:3};
   for(const p of (FN?[...d.points].sort((a,c)=>RK[cls(a)]-RK[cls(c)]):d.points)){p._t=[];p._err=false;
     slots(p).forEach((s,j)=>{if(pin[p.id+'|'+j]){p._t.push(pin[p.id+'|'+j]);return}let hit=null;if(FN&&s.t==='DO')for(const lb of [...(FN[cls(p)]||[]),...FN.gen]){const x=T.find(y=>y.lab===lb&&(y.mod||d.model)===d.model&&!used.has(y.lab)&&R[s.t].includes(y.t));if(x){hit=x;break}}if(!hit)for(const want of R[s.t]){hit=T.find(x=>x.t===want&&!used.has(x.lab));if(hit)break}
       if(hit){used.add(hit.lab);p._t.push({...s,lab:hit.lab,io:hit.t,mod:hit.mod})}else{p._t.push({...s,lab:null});p._err=true}});
@@ -1387,6 +1394,8 @@ function actWire(b,mx,y0,p,xA,xC,xN,yR,xT){
  b.L(mx,y0+8,mx,y0+10,.3,'SIMBOLI');if(p.k==='v')symValve(b,mx,y0+14,p.body);else symDamper(b,mx,y0+15)}
 let BLK_LIB=null;const bnm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_\-]+/g,'_').replace(/^_+|_+$/g,'');
 /* blocchi DXF: regolatore (fascia morsetti) e un blocco di collegamento per ogni punto (colonna o coppia di colonne) */
+/* scritta del morsetto sopra il pallino: verticale se lunga (es. ICOM1, OCOM12) per non sovrapporsi */
+function tLab(b,x,t){t=String(t||'');if(t.length>3)b.T(x+.55,43.6,t,1.5,'l',false,90);else b.T(x,42.6,t,1.15,'c')}
 function blkGroup(it,d,cols,pg,npg){const colOf=x=>Math.floor((x-X0)/COLW);
  it.forEach(e=>{if(e.g)return;const a=e.a;if(!a)return;let xs,ys;if(e.k==='l'){xs=[a[0],a[2]];ys=[a[1],a[3]]}else if(e.k==='r'){xs=[a[0],a[0]+a[2]];ys=[a[1],a[1]+a[3]]}else if(e.k==='c'){xs=[a[0]-a[2],a[0]+a[2]];ys=[a[1]-a[2],a[1]+a[2]]}else{xs=[a[0]];ys=[a[1]]}
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x0<X0-1)return;
@@ -1408,13 +1417,13 @@ function drawCtl(d,list,pg,npg,gi,gn,WM,pnObj){const b=B(),m=LIB[d.model],pn=(pn
   if(g.sh&&g.cn){const mm=LIB[cols[g.a].s.mod||d.model]||{},rk=(mm.com||{})[String(cols[g.a].s.lab||'').split(' ').pop()];let ps=mm.cpos&&mm.cpos[rk];let ai=-1;if(ps)for(let i=g.a;i<=g.b;i++)if(String(cols[i].s.lab||'').split(' ').pop()===ps.at)ai=i;
    if(ps&&ai<0&&mm.ord){const ia=mm.ord.indexOf(ps.at),i0=mm.ord.indexOf(String(cols[g.a].s.lab||'').split(' ').pop());if(ia>=0&&i0>=0){ai=ia<i0?g.a:g.b;ps={side:ia<i0?'before':'after'}}}
    if(ai>=0){const x=ps.side==='before'?cols[ai].cx-7.2:cols[ai].cx+2.4,us=[];for(let i=g.a;i<=g.b;i++){ycOf[i]=49;if(!cols[i].p.free)us.push(i)}
-    b.C(x,45,.8,'MORSETTI');b.T(x,42.6,g.cn,1.15,'c');if(CNUM(cols[ai]))b.T(x,40.4,CNUM(cols[ai]),1.05,'c');
+    b.C(x,45,.8,'MORSETTI');tLab(b,x,g.cn);if(CNUM(cols[ai]))b.T(x,40.4,CNUM(cols[ai]),1.05,'c');
     if(us.length){const dx=us.map(i=>cols[i].cx+2.4),lo=Math.min(x,...dx),hi=Math.max(x,...dx);b.L(x,45,x,49,.3);if(hi-lo>.01)b.L(lo,49,hi,49,.35);dx.forEach(v=>{if(Math.abs(v-x)>.01)b.C(v,49,.45,'MORSETTI')})}
     return}}
-  if(g.sh){const us=[];for(let i=g.a;i<=g.b;i++)if(!cols[i].p.free)us.push(i);for(let i=g.a;i<=g.b;i++)ycOf[i]=49;if(!us.length){const x=cols[g.a].cx+2.4;b.C(x,45,.8,'MORSETTI');b.T(x,42.6,g.cn||'C',1.15,'c');if(CNUM(cols[g.a]))b.T(x,40.4,CNUM(cols[g.a]),1.05,'c');return}const red=!g.cn&&(pnObj||{}).coms!=='1'&&us.length>1,x0=cols[us[0]].cx+2.4,x1=cols[us[us.length-1]].cx+2.4;
-   us.forEach((i,k)=>{const x=cols[i].cx+2.4;if(k===0||red){b.C(x,45,.8,'MORSETTI');b.T(x,42.6,g.cn||'C',1.15,'c');if(CNUM(cols[i]))b.T(x,40.4,CNUM(cols[i]),1.05,'c');b.L(x,45,x,49,.3)}if(k>0)b.C(x,49,.45,'MORSETTI')});if(us.length>1)b.L(x0,49,x1,49,.35);
+  if(g.sh){const us=[];for(let i=g.a;i<=g.b;i++)if(!cols[i].p.free)us.push(i);for(let i=g.a;i<=g.b;i++)ycOf[i]=49;if(!us.length){const x=cols[g.a].cx+2.4;b.C(x,45,.8,'MORSETTI');tLab(b,x,g.cn||'C');if(CNUM(cols[g.a]))b.T(x,40.4,CNUM(cols[g.a]),1.05,'c');return}const red=!g.cn&&(pnObj||{}).coms!=='1'&&us.length>1,x0=cols[us[0]].cx+2.4,x1=cols[us[us.length-1]].cx+2.4;
+   us.forEach((i,k)=>{const x=cols[i].cx+2.4;if(k===0||red){b.C(x,45,.8,'MORSETTI');tLab(b,x,g.cn||'C');if(CNUM(cols[i]))b.T(x,40.4,CNUM(cols[i]),1.05,'c');b.L(x,45,x,49,.3)}if(k>0)b.C(x,49,.45,'MORSETTI')});if(us.length>1)b.L(x0,49,x1,49,.35);
    if(us.length>1||!g.cn)b.T(x0+.8,52,g.cn?g.cn+(CNUM(cols[us[0]])?' '+CNUM(cols[us[0]]):''):'comune '+g.io,1.2);for(let i=g.a;i<=g.b;i++)ycOf[i]=49}
-  else for(let i=g.a;i<=g.b;i++){const x=cols[i].cx+2.4;b.C(x,45,.8,'MORSETTI');b.T(x,42.6,LB(cols[i])[1],1.15,'c');if(CNUM(cols[i]))b.T(x,40.4,CNUM(cols[i]),1.05,'c');ycOf[i]=45}});
+  else for(let i=g.a;i<=g.b;i++){const x=cols[i].cx+2.4;b.C(x,45,.8,'MORSETTI');tLab(b,x,LB(cols[i])[1]);if(CNUM(cols[i]))b.T(x,40.4,CNUM(cols[i]),1.05,'c');ycOf[i]=45}});
  /* barre di alimentazione dei dispositivi in campo */
  /* binari: 24 V solo se un carico lo usa davvero, L/N 230 V~ per i contatti e le bobine a 230 V, con il nome della linea del foglio Alimentazione */
  const FLs=fl230(pnObj||{}),need24=new Set(),need230=new Map(),SUP={},KAT={};
@@ -1430,7 +1439,7 @@ function drawCtl(d,list,pg,npg,gi,gn,WM,pnObj){const b=B(),m=LIB[d.model],pn=(pn
  if(RY.t24||RY.t230||kaMain)b.T(14,21.3,[RY.t230||RY.t24?'Linee in campo: '+[RY.t230,RY.t24].filter(Boolean).join('  ·  '):'',supMain&&supMain!=='libero'?'contatti KA: '+supMain:'',kaMain?'relè KA: '+kaMain:''].filter(Boolean).join('   ·   ')+'  (foglio Alimentazione '+pn+')',1.5,'l');
  const pair={};cols.forEach((c,i)=>{if((c.p.k==='v'||c.p.k==='dm')&&(c.s.x==='APRE'||c.s.x==='CHIUDE'))(pair[c.p.id]=pair[c.p.id]||{})[c.s.x]=i});
  cols.forEach(({p,s,cx},i)=>{SYMK=p.k;const xs=cx-2.4,xc=cx+2.4,yc=ycOf[i],lab=s.lab.split(' ').pop(),vd=p.k==='v'||p.k==='dm',W=WM[d.id+'|'+s.lab]||{nums:[],roles:[],cab:'',ka:null};
-  b.T(cx,37,lab,2.2,'c',true);b.T(xs,42.6,LB(cols[i])[0],1.15,'c');if(NUM(cols[i]))b.T(xs,40.4,NUM(cols[i]),1.05,'c');b.C(xs,45,.8,'MORSETTI');
+  b.T(cx,LB(cols[i]).some(t=>String(t||'').length>3)?33.2:37,lab,2.2,'c',true);tLab(b,xs,LB(cols[i])[0]);if(NUM(cols[i]))b.T(xs,40.4,NUM(cols[i]),1.05,'c');b.C(xs,45,.8,'MORSETTI');
   if(i)b.L(cx-COLW/2,146,cx-COLW/2,258,.1,'CORNICE');
   const rel=isRelay({p,s}),cy=126,y0=110;let mx=cx,tN1=null;
   if(p.free){b.T(cx,66,'LIBERO',1.7,'c',true);b.T(cx,69.4,s.io,1.4,'c')}
