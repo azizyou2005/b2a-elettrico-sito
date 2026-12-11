@@ -561,6 +561,28 @@ Object.keys(LIB).filter(c=>LIB[c].b==='JCI'&&/^(FEC|FAC|IOM|XPM|CG General|CV \(
  ['UI','BI'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='IN'+(++i);lab[t].push(n);com[n]='ICOM'+i;ord.push(n)}});
  ['BO','RO','CO','UO','AO'].forEach(t=>{lab[t]=[];for(let k=0;k<(io[t]||0);k++){const n='OUT'+(++o);lab[t].push(n);com[n]='OCOM'+o;ord.push(n)}});
  Object.assign(m,{lab,com,ncom:1,ord,tsrc:'Morsetti INn/ICOMn e OUTn/OCOMn come da istruzioni di installazione JCI'})});
+/* morsettiere da scheda tecnica (numero morsetto: sigla stampata). Comuni (RET, COMn) condivisi tra il segnale prima e quello dopo; relè con due morsetti uguali = contatto */
+const TBL={
+ 'MP-C-15A':'4 DO1,5 COM1,6 DO2,7 DO3,8 COM2,9 DO4,10 DO5,11 COM3,12 DO6,16 DO7,17 DO7,18 Ub1,19 RET,20 Ub2,21 Ub3,22 RET,23 Ub4,24 Ub5,25 RET,26 Ub6,27 Ub7,28 RET,29 Ub8',
+ 'MP-C-18A':'4 DO1,5 COM1,6 DO2,7 DO3,8 COM2,9 DO4,10 DO5,11 DO5,12 DO6,13 DO6,14 DO7,15 DO7,16 DO8,17 DO8,18 Ub1,19 RET,20 Ub2,21 Ub3,22 RET,23 Ub4,24 Ub5,25 RET,26 Ub6,27 Ub7,28 RET,29 Ub8,30 Ub9,31 RET,32 Ub10',
+ 'MP-C-18B':'4 DO1,5 COM1,6 DO2,7 DO3,8 COM2,9 DO4,10 DO5,11 COM3,12 DO6,13 DO7,14 COM4,15 DO8,18 Ub1,19 RET,20 Ub2,21 Ub3,22 RET,23 Ub4,24 Ub5,25 RET,26 Ub6,27 Ub7,28 RET,29 Ub8,30 Ub9,31 RET,32 Ub10',
+ 'MP-C-24A':'4 Uc1,5 RET,6 Uc2,7 Uc3,8 RET,9 Uc4,16 DO1,17 DO1,18 DO2,19 DO2,20 DO3,21 DO3,22 DO4,23 DO4,32 Ub1,33 RET,34 Ub2,35 Ub3,36 RET,37 Ub4,38 Ub5,39 RET,40 Ub6,41 Ub7,42 RET,43 Ub8,44 Ub9,45 RET,46 Ub10,47 Ub11,48 RET,49 Ub12,50 Ub13,51 RET,52 Ub14,53 Ub15,54 RET,55 Ub16',
+ 'MP-C-36A':'4 Uc1,5 RET,6 Uc2,7 Uc3,8 RET,9 Uc4,10 Uc5,11 RET,12 Uc6,13 Uc7,14 RET,15 Uc8,16 DO1,17 DO1,18 DO2,19 DO2,20 DO3,21 DO3,22 DO4,23 DO4,24 DO5,25 DO5,26 DO6,27 DO6,28 DO7,29 DO7,30 DO8,31 DO8,32 Ub1,33 RET,34 Ub2,35 Ub3,36 RET,37 Ub4,38 Ub5,39 RET,40 Ub6,41 Ub7,42 RET,43 Ub8,44 Ub9,45 RET,46 Ub10,47 Ub11,48 RET,49 Ub12,50 Ub13,51 RET,52 Ub14,53 Ub15,54 RET,55 Ub16,56 Ub17,57 RET,58 Ub18,59 Ub19,60 RET,61 Ub20'};
+const TBL_SRC={'MP-C':'Schneider EcoStruxure Building Help, "MP-C Screw Terminals"'};
+function tblApply(code,spec){const m=LIB[code];if(!m||!m.io)return;const T=spec.split(',').map(x=>{const [n,...r]=x.trim().split(' ');return{n:+n,d:r.join(' ')}});
+ const isC=d=>/^(RET|COM\d*|⊥|N)$/.test(d),typ=d=>/^U[bc]?\d+$/.test(d)?'UIO':/^DO\d+$/.test(d)?'DO':/^UI\d+$/.test(d)?'UI':/^UO\d+$/.test(d)?'UO':/^DI\d+$/.test(d)?'DI':'X';
+ const sig=[],com={},num={},cnum={},cpos={},seen={},cc={};
+ T.forEach((t,i)=>{if(isC(t.d))return;if(seen[t.d]){const nm=t.d+' ';com[t.d]=nm;cnum[nm]=t.n;cpos[nm]={at:t.d};seen[t.d].relay=1;return}const o={d:t.d,n:t.n,t:typ(t.d)};seen[t.d]=o;sig.push(o);num[t.d]=t.n});
+ T.forEach((t,i)=>{if(!isC(t.d))return;const k=(cc[t.d]=(cc[t.d]||0)+1),nm=t.d+(k>1?' '.repeat(k-1):''),pv=T[i-1],nx=T[i+1];
+  [pv,nx].forEach(q=>{if(q&&!isC(q.d)&&Math.abs(q.n-t.n)===1&&seen[q.d]&&!com[q.d])com[q.d]=nm});cnum[nm]=t.n;if(pv&&seen[pv.d])cpos[nm]={at:pv.d}});
+ sig.forEach(o=>{if(o.t==='DO'&&o.relay)o.t='RO'});
+ const lab={};const pref=o=>o.t==='UIO'?(/^Ub/.test(o.d)?0:1):0;[...sig].sort((a,c)=>pref(a)-pref(c)||a.n-c.n).forEach(o=>(lab[o.t]=lab[o.t]||[]).push(o.d));
+ const cnt={};sig.forEach(o=>cnt[o.t]=(cnt[o.t]||0)+1);const ok=Object.keys(m.io).every(t=>(m.io[t]||0)===(cnt[t]||0))&&Object.keys(cnt).every(t=>(m.io[t]||0)===cnt[t]);
+ if(!ok){console.warn('Morsettiera '+code+': I/O non coincidono',m.io,cnt);return}
+ Object.assign(m,{lab,com,num,cnum,cpos,ord:sig.map(o=>o.d),tsrc:TBL_SRC[code.replace(/-\d.*$/,'')]||'scheda tecnica'})}
+Object.entries(TBL).forEach(([c,sp])=>tblApply(c,sp));
+/* Siemens PXC4: sigle Ux (universali) e DOx (relè in scambio), terminali 9-17/20-28 e 75-86 (scheda tecnica A6V14651312) */
+['PXC4.E16-2','PXC4.E16S-2','PXC4.M16-2'].forEach(c=>{const m=LIB[c];if(!m||m.lab)return;m.lab={UIO:Array.from({length:12},(_,i)=>'U'+(i+1)),RO:['DO1','DO2','DO3','DO4']};m.tsrc='Siemens, scheda tecnica PXC4.E16-2 (A6V14651312)'});
 /* ---------- Assegnazione morsetti ---------- */
 function terms(d){const out=[];const add=(code,pre)=>{const m=LIB[code];if(!m)return;const o=[];for(const t of TT)for(let i=1;i<=(m.io[t]||0);i++)o.push({t,ix:i,lab:(pre?pre+' ':'')+((m.lab&&m.lab[t]&&m.lab[t][i-1])||t+i),mod:pre||d.model});
   /* uscite digitali (relè, triac, BO) in ordine crescente di numero, come sul regolatore */if(m.ord){const k=x=>{const j=m.ord.indexOf(String(x.lab).split(' ').pop());return j<0?999:j};o.sort((a,c)=>k(a)-k(c));out.push(...o);return}
